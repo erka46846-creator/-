@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Allow: /privacy.html
+Allow: /terms.html
+Sitemap: https://direct-image-installer.ai.studio/sitemap.xml

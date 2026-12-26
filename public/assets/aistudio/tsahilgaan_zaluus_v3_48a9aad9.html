@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a192f" />
+  <meta name="description" content="Монголын цахилгаанчин, үйлчилгээ захиалагчдыг холбох Цахилгаан Залуус платформ." />
+  <title>Цахилгаан Залуус — Цахилгаанчны Маркетплэйс v3</title>
+
+  <!-- OpenStreetMap / Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    :root {
+      --navy-950: #06101f;
+      --navy-900: #0a192f;
+      --navy-800: #112240;
+      --navy-700: #1d3557;
+      --yellow-500: #ffd600;
+      --yellow-soft: #fff9db;
+      --white: #ffffff;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-400: #94a3b8;
+      --slate-600: #475569;
+      --slate-800: #1e293b;
+      --green-500: #10b981;
+      --red-500: #ef4444;
+      --radius-lg: 18px;
+      --shadow-sm: 0 2px 10px rgba(10, 25, 47, 0.06);
+      --shadow-md: 0 8px 24px rgba(10, 25, 47, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      background: linear-gradient(135deg, #06101f 0%, #112240 100%);
+      color: var(--slate-800);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      background: var(--slate-50);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
+      padding-bottom: 78px;
+    }
+
+    /* Header */
+    .top-header {
+      background: var(--navy-900);
+      color: var(--white);
+      padding: 14px 16px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      border-bottom: 2px solid var(--yellow-500);
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--yellow-500);
+      color: var(--navy-900);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 900;
+      box-shadow: 0 0 14px rgba(255, 214, 0, 0.45);
+    }
+
+    .brand-title { font-size: 16px; font-weight: 800; line-height: 1.15; }
+    .brand-sub { font-size: 11px; color: var(--yellow-500); font-weight: 600; }
+
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 214, 0, 0.45);
+      color: var(--white);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .gps-bar {
+      margin-top: 10px;
+      background: var(--navy-800);
+      border-radius: 10px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .gps-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #cbd5e1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .gps-btn {
+      background: var(--yellow-500);
+      color: var(--navy-900);
+      border: none;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Pages */
+    .page { display: none; padding: 14px; animation: fadeIn 0.18s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Hero */
+    .hero-card {
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-700) 100%);
+      color: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "⚡";
+      position: absolute;
+      right: 12px;
+      bottom: -8px;
+      font-size: 72px;
+      opacity: 0.1;
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: var(--yellow-500);
+      color: var(--navy-900);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .hero-card h2 { font-size: 17px; line-height: 1.3; margin-bottom: 6px; }
+    .hero-card p { font-size: 12.5px; color: #cbd5e1; line-height: 1.45; margin-bottom: 12px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-yellow { background: var(--yellow-500); color: var(--navy-900); }
+    .btn-navy { background: var(--navy-900); color: var(--white); }
+    .btn-outline { background: var(--white); color: var(--navy-900); border: 1.5px solid var(--slate-200); }
+    .btn-green { background: var(--green-500); color: var(--white); }
+    .btn-red { background: #fee2e2; color: #b91c1c; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+    .btn-full { width: 100%; }
+
+    /* Sections & Chips */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 10px; }
+    .section-title { font-size: 15px; font-weight: 800; color: var(--navy-900); }
+
+    .chip-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 1px solid var(--slate-200);
+      background: var(--white);
+      color: var(--slate-600);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--navy-900); color: var(--yellow-500); border-color: var(--navy-900); }
+
+    /* Cards */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--slate-200);
+      margin-bottom: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 16px;
+      color: var(--slate-600);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .elec-top { display: flex; gap: 12px; align-items: flex-start; }
+
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+      background: var(--navy-900);
+      color: var(--yellow-500);
+      font-weight: 900;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .status-dot {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--white);
+      background: var(--green-500);
+    }
+    .status-dot.busy { background: var(--slate-400); }
+
+    .elec-meta { flex: 1; min-width: 0; }
+    .elec-name-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .elec-name { font-size: 15px; font-weight: 800; color: var(--navy-900); }
+
+    .dist-badge {
+      background: var(--yellow-soft);
+      color: #92400e;
+      border: 1px solid #fde047;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .rating-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--slate-600); margin: 4px 0; flex-wrap: wrap; }
+    .star { color: #eab308; font-weight: 800; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .tag { background: var(--slate-100); color: var(--navy-800); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 7px; }
+
+    .elec-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+
+    /* Map */
+    .map-container-wrap {
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 2px solid var(--navy-900);
+      box-shadow: var(--shadow-md);
+      height: 360px;
+      background: #dbeafe;
+    }
+    #map { width: 100%; height: 100%; z-index: 1; }
+
+    .map-hint {
+      background: var(--navy-900);
+      color: var(--white);
+      font-size: 11.5px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Forms */
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--navy-900); margin-bottom: 5px; }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--slate-200);
+      font-size: 13.5px;
+      font-family: inherit;
+      background: var(--white);
+      color: var(--slate-800);
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--navy-900); }
+
+    /* Badges */
+    .status-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .st-pending { background: #fef3c7; color: #b45309; }
+    .st-negotiating { background: #dbeafe; color: #1d4ed8; }
+    .st-accepted { background: #dcfce7; color: #15803d; }
+    .st-completed { background: var(--navy-900); color: var(--yellow-500); }
+    .st-rejected { background: #fee2e2; color: #b91c1c; }
+
+    .seg-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--slate-200); padding: 4px; border-radius: 12px; margin-bottom: 12px; }
+    .seg-tab { border: none; background: transparent; padding: 8px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--slate-600); cursor: pointer; }
+    .seg-tab.active { background: var(--navy-900); color: var(--yellow-500); }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 460px;
+      background: var(--navy-900);
+      border-top: 2px solid var(--yellow-500);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px 8px;
+      z-index: 950;
+    }
+
+    .nav-item {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 0;
+      position: relative;
+    }
+    .nav-item.active { color: var(--yellow-500); }
+    .nav-icon { font-size: 18px; line-height: 1; }
+    .nav-badge {
+      position: absolute;
+      top: 0;
+      right: 22%;
+      background: var(--red-500);
+      color: var(--white);
+      font-size: 10px;
+      font-weight: 800;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      padding: 0 4px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 16, 31, 0.72);
+      z-index: 1200;
+      display: none;
+      justify-content: center;
+      align-items: flex-end;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--white);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 18px 16px 24px;
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--slate-200); }
+    .modal-title { font-size: 16px; font-weight: 800; color: var(--navy-900); }
+    .close-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--slate-100); font-size: 18px; font-weight: 700; cursor: pointer; }
+
+    /* Chat */
+    .chat-box { background: var(--slate-100); border-radius: 14px; padding: 10px; height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .msg { max-width: 82%; padding: 8px 11px; border-radius: 13px; font-size: 12.5px; line-height: 1.4; }
+    .msg.mine { align-self: flex-end; background: var(--navy-900); color: var(--white); border-bottom-right-radius: 3px; }
+    .msg.theirs { align-self: flex-start; background: var(--white); color: var(--slate-800); border: 1px solid var(--slate-200); border-bottom-left-radius: 3px; }
+    .msg.system { align-self: center; background: var(--yellow-soft); color: #854d0e; font-size: 11.5px; font-weight: 700; text-align: center; border: 1px solid #fde047; }
+    .msg-time { font-size: 10px; opacity: 0.7; margin-top: 3px; display: block; }
+    .negotiate-bar { background: var(--yellow-soft); border: 1px solid #fde047; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: var(--navy-900);
+      color: var(--yellow-500);
+      border: 1.5px solid var(--yellow-500);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 2000;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .star-picker { display: flex; gap: 8px; font-size: 26px; margin: 8px 0; }
+    .star-picker span { cursor: pointer; color: var(--slate-200); }
+    .star-picker span.on { color: #eab308; }
+
+    .elec-pin {
+      background: var(--navy-900);
+      color: var(--yellow-500);
+      border: 2.5px solid var(--yellow-500);
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+    .user-pin {
+      background: #2563eb;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.28);
+    }
+
+    .prototype-notice {
+      margin: 10px 14px 0;
+      padding: 9px 11px;
+      border: 1px solid #facc15;
+      border-radius: 10px;
+      background: #fffbeb;
+      color: #854d0e;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .form-help { display:block; margin-top:4px; color:var(--slate-600); font-size:10.5px; line-height:1.4; }
+    .safe-area-bottom { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .tool-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .tool-tile { border:1px solid var(--slate-200); border-radius:13px; background:#fff; padding:12px; text-align:left; color:var(--navy-900); cursor:pointer; min-height:82px; }
+    .tool-tile strong { display:block; font-size:13px; margin-bottom:4px; }
+    .tool-tile span { font-size:11px; color:var(--slate-600); }
+    .tool-panel { display:none; }
+    .tool-panel.active { display:block; }
+    .tool-panel .card { margin-top:10px; }
+    .metric { background:var(--slate-100); border-radius:10px; padding:10px; }
+    .metric strong { display:block; color:var(--navy-900); font-size:18px; }
+    .tool-tabs { display:flex; gap:6px; overflow-x:auto; padding:4px 0 8px; }
+    .tool-tabs button { white-space:nowrap; }
+    .locked-note { background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; padding:9px; border-radius:10px; font-size:12px; margin:8px 0; }
+    @media (min-width: 520px) {
+      .bottom-nav { left:50%; transform:translateX(-50%); }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-logo">⚡</div>
+          <div>
+            <div class="brand-title">Цахилгаан Залуус</div>
+            <div class="brand-sub" id="headerRoleLabel">Бүртгүүлээгүй байна</div>
+          </div>
+        </div>
+        <button class="role-pill" onclick="openRoleSwitcher()">
+          🔄 <span id="activeUserShort">Нэвтрэх</span>
+        </button>
+      </div>
+
+      <div class="gps-bar">
+        <div class="gps-info">
+          <span>📍</span>
+          <span id="gpsAddressText">Улаанбаатар (47.9188, 106.9176)</span>
+        </div>
+        <button class="gps-btn" onclick="detectGPS()">GPS авах</button>
+      </div>
+    </header>
+    <div class="prototype-notice">
+      ⚠️ Туршилтын хувилбар: өгөгдөл энэ төхөөрөмжид хадгалагдана. Бодит push мэдэгдэл, OTP, серверийн түгжээ болон олон төхөөрөмжийн синк дараагийн серверийн шатанд холбогдоно.
+    </div>
+
+    <!-- PAGE 1: HOME -->
+    <main id="page-home" class="page active">
+      <div id="homeHeroGuest" class="hero-card">
+        <span class="hero-badge">⚡ ТАВТАЙ МОРИЛНО УУ</span>
+        <h2>«Цахилгаан Залуус» платформд бүртгүүлээрэй!</h2>
+        <p>Одоогоор ямар ч хэрэглэгч, цахилгаанчин бүртгэгдээгүй байна. Доорх товчоор бүртгүүлж эхэлнэ үү.</p>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-yellow" style="flex:1;" onclick="goToRegister('customer')">👤 Хэрэглэгчээр</button>
+          <button class="btn btn-outline" style="flex:1;" onclick="goToRegister('electrician')">⚡ Цахилгаанчнаар</button>
+        </div>
+      </div>
+
+      <div id="homeHeroCustomer" class="hero-card" style="display:none;">
+        <span class="hero-badge">⚡ 24/7 ШУУРХАЙ ДУУДЛАГА</span>
+        <h2>Ойролцоох мэргэжлийн цахилгаанчинг дууд!</h2>
+        <p>Үнээ тохиролцож, GPS байршлаар хамгийн ойр цахилгаанчинтай шууд холбогд.</p>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-yellow" style="flex:1;" onclick="openRequestModal(null)">⚡ Дуудлага өгөх</button>
+          <button class="btn btn-outline" onclick="switchTab('map')">🗺️ Газрын зураг</button>
+        </div>
+      </div>
+
+      <div id="homeHeroElectrician" class="hero-card" style="display:none;">
+        <span class="hero-badge">🛠️ ЦАХИЛГААНЧНЫ САМБАР</span>
+        <h2 id="elecDashWelcome">Сайн байна уу!</h2>
+        <p id="elecDashStats">Таны профайл болон идэвхтэй дуудлагын мэдээлэл.</p>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button id="toggleAvailBtn" class="btn btn-yellow" style="flex:1;" onclick="toggleMyAvailability()">🟢 Одоо бэлэн</button>
+          <button class="btn btn-outline" onclick="switchTab('jobs')">📋 Дуудлагууд</button>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Ойролцоох цахилгаанчид</div>
+        <span id="elecCountLabel" style="font-size:12px; color:#64748b; font-weight:700;"></span>
+      </div>
+
+      <div class="chip-row" id="filterChips">
+        <button class="chip active" onclick="setFilter('all', this)">Бүгд</button>
+        <button class="chip" onclick="setFilter('available', this)">🟢 Зөвхөн бэлэн</button>
+        <button class="chip" onclick="setFilter('2km', this)">2 км дотор</button>
+        <button class="chip" onclick="setFilter('5km', this)">5 км дотор</button>
+      </div>
+
+      <div id="electricianList" style="margin-top:10px;"></div>
+    </main>
+
+    <!-- PAGE 2: MAP -->
+    <main id="page-map" class="page">
+      <div class="section-header" style="margin-top:0;">
+        <div class="section-title">Интерактив газрын зураг (OSM)</div>
+        <button class="btn btn-navy btn-sm" onclick="detectGPS()">📍 Миний байршил</button>
+      </div>
+
+      <div class="map-container-wrap"><div id="map"></div></div>
+
+      <div class="map-hint">
+        <span>💡 Газрын зураг дээр дарж байршлаа сонгоно уу</span>
+        <span id="mapNearbyCount" style="color:var(--yellow-500); font-weight:800;"></span>
+      </div>
+
+      <div class="section-header"><div class="section-title">Хамгийн ойр цахилгаанчид</div></div>
+      <div id="mapElectricianMiniList"></div>
+    </main>
+
+    <!-- PAGE 3: JOBS & HISTORY -->
+    <main id="page-jobs" class="page">
+      <div class="seg-tabs">
+        <button id="segActiveBtn" class="seg-tab active" onclick="setJobTab('active')">Идэвхтэй захиалгууд</button>
+        <button id="segHistoryBtn" class="seg-tab" onclick="setJobTab('history')">Ажлын түүх & Үнэлгээ</button>
+      </div>
+      <div id="jobsList"></div>
+    </main>
+
+    <!-- PAGE 4: PROFILE & REGISTRATION -->
+    <main id="page-profile" class="page">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div>
+            <div style="font-size:16px; font-weight:800; color:var(--navy-900);" id="profileCardName">Бүртгэлгүй хэрэглэгч</div>
+            <div style="font-size:12px; color:var(--slate-600);" id="profileCardMeta">Доорх маягтаар шинэ бүртгэл үүсгэнэ үү</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="openRoleSwitcher()">Бүртгэл солих</button>
+        </div>
+        <div style="font-size:12px; color:var(--slate-600); background:var(--slate-100); padding:10px; border-radius:10px;">
+          🗄️ <strong>Өгөгдлийн сан:</strong> Цэвэр бүтэцтэй (0 демо өгөгдөл). Таны бүртгэсэн мэдээлэл LocalStorage-д хадгалагдана.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-bottom:10px;">Шинэ бүртгэл үүсгэх</div>
+        <div class="seg-tabs">
+          <button id="regCustTab" class="seg-tab active" onclick="setRegRole('customer')">Хэрэглэгчээр</button>
+          <button id="regElecTab" class="seg-tab" onclick="setRegRole('electrician')">Цахилгаанчнаар</button>
+        </div>
+
+        <form id="registerForm" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label class="form-label">Овог, Нэр *</label>
+            <input class="input" id="regName" required placeholder="Жнь: Д.Тулга" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Утасны дугаар *</label>
+            <input class="input" id="regPhone" type="tel" inputmode="numeric" autocomplete="tel" required maxlength="16" placeholder="99112233" />
+            <small class="form-help">Монгол утасны дугаараа 8 оронтой оруулна уу.</small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Дүүрэг / Хаяг *</label>
+            <input class="input" id="regDistrict" required placeholder="Жнь: Баянзүрх дүүрэг, 26-р хороо" />
+          </div>
+
+          <div id="elecRegFields" style="display:none;">
+            <div class="form-group">
+              <label class="form-label">Ажлын туршлага (жил)</label>
+              <input class="input" type="number" min="0" max="60" step="1" id="regExp" value="5" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Мэргэжлийн зэрэг</label>
+              <select class="select" id="regGrade"><option value="Байхгүй">Байхгүй</option><option value="3-р зэрэг">3-р зэрэг</option><option value="4-р зэрэг" selected>4-р зэрэг</option><option value="5-р зэрэг">5-р зэрэг</option><option value="6-р зэрэг">6-р зэрэг</option></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Үнэмлэх / гэрчилгээний мэдээлэл</label>
+              <input class="input" id="regCertificate" placeholder="Жишээ: Мэргэжлийн үнэмлэх №..." />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ажлын зураг / портфолио холбоос</label>
+              <input class="input" id="regPortfolio" type="url" placeholder="https://... (заавал биш)" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Дуудлагын суурь хөлс (₮)</label>
+              <input class="input" type="number" min="0" max="100000000" step="1000" id="regFee" value="40000" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Мэргэшсэн чиглэл (таслалаар тусгаарлана)</label>
+              <input class="input" id="regSpecs" value="Орон сууцны монтаж, Щит угсралт, Разетка солилт" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Танилцуулга</label>
+              <textarea class="textarea" id="regBio" rows="2">Чанартай, баталгаатай цахилгааны үйлчилгээ үзүүлнэ.</textarea>
+            </div>
+          </div>
+
+          <p style="font-size:11.5px; color:var(--slate-600); margin-bottom:10px;">
+            📍 Бүртгүүлэхэд одоогийн GPS / Газрын зургийн байршил тань автоматаар хадгалагдана.
+          </p>
+
+          <button type="submit" class="btn btn-yellow btn-full">✅ Бүртгүүлэх ба Нэвтрэх</button>
+        </form>
+      </div>
+
+      <button class="btn btn-red btn-full" onclick="clearAllData()">🗑️ Бүх өгөгдлийг устгах (Цэвэрлэх)</button>
+    </main>
+
+    <!-- PAGE 5: WORK HUB / EXTRA FEATURES -->
+    <main id="page-tools" class="page">
+      <div class="hero-card">
+        <span class="hero-badge">⚡ ЦАХИЛГААН ЗАЛУУС</span>
+        <h2>Ажил, баг, тооцоо нэг дор</h2>
+        <p>Ажлын зар хайх, баг бүрдүүлэх, төсөв бодох, орлого зарлага хөтлөх болон бараа үзэх.</p>
+      </div>
+      <div class="tool-grid">
+        <button class="tool-tile" onclick="showTool('posts')"><strong>📢 Ажлын зар</strong><span>Зар нийтлэх, ажилд хүсэлт илгээх</span></button>
+        <button class="tool-tile" onclick="showTool('teams')"><strong>👷 Баг бүрдүүлэх</strong><span>Баг үүсгэх, гишүүн элсүүлэх</span></button>
+        <button class="tool-tile" onclick="showTool('calculator')"><strong>🧮 Тооцоолуур</strong><span>Кабель, материал, ажлын төсөв</span></button>
+        <button class="tool-tile" onclick="showTool('finance')"><strong>💰 Орлого, зарлага</strong><span>Өдөр тутмын мөнгөн бүртгэл</span></button>
+        <button class="tool-tile" onclick="showTool('shop')"><strong>🛒 Цахилгааны дэлгүүр</strong><span>Барааны жагсаалт, сагс</span></button>
+        <button class="tool-tile" onclick="showTool('admin')"><strong>🛡️ Админ самбар</strong><span>Платформын хяналтын тойм</span></button>
+      </div>
+
+      <section id="tool-posts" class="tool-panel active">
+        <div class="section-header"><div class="section-title">📢 Ажлын зарын булан</div><button class="btn btn-yellow btn-sm" onclick="createJobPost()">+ Зар нэмэх</button></div>
+        <div id="jobPostsList"></div>
+      </section>
+      <section id="tool-teams" class="tool-panel">
+        <div class="section-header"><div class="section-title">👷 Баг бүрдүүлэх</div><button class="btn btn-yellow btn-sm" onclick="createTeam()">+ Баг үүсгэх</button></div>
+        <div id="teamsList"></div>
+      </section>
+      <section id="tool-calculator" class="tool-panel">
+        <div class="section-header"><div class="section-title">🧮 Цахилгааны төсөв тооцоолуур</div></div>
+        <div class="card">
+          <div class="form-group"><label class="form-label">Кабелийн урт (метр)</label><input class="input" id="calcCable" type="number" min="0" value="100" oninput="calculateEstimate()"></div>
+          <div class="form-group"><label class="form-label">Кабелийн 1 метрийн үнэ (₮)</label><input class="input" id="calcCablePrice" type="number" min="0" value="2500" oninput="calculateEstimate()"></div>
+          <div class="form-group"><label class="form-label">Бусад материал (₮)</label><input class="input" id="calcMaterials" type="number" min="0" value="100000" oninput="calculateEstimate()"></div>
+          <div class="form-group"><label class="form-label">Ажлын хөлс (₮)</label><input class="input" id="calcLabor" type="number" min="0" value="200000" oninput="calculateEstimate()"></div>
+          <div class="metric"><span style="font-size:11px;color:var(--slate-600)">Нийт урьдчилсан төсөв</span><strong id="calcTotal">550,000 ₮</strong><span id="calcBreakdown" style="font-size:11px;color:var(--slate-600)"></span></div>
+          <p class="form-help">Тооцоолол нь жишиг дүн. Бодит үнэ, кабелийн огтлол, стандарт, ажлын нөхцөлийг газар дээр нь шалгана.</p>
+        </div>
+      </section>
+      <section id="tool-finance" class="tool-panel">
+        <div class="section-header"><div class="section-title">💰 Орлого, зарлагын бүртгэл</div><button class="btn btn-yellow btn-sm" onclick="addFinanceEntry()">+ Бүртгэх</button></div>
+        <div class="card"><div class="tool-grid"><div class="metric"><span>Нийт орлого</span><strong id="financeIncome">0 ₮</strong></div><div class="metric"><span>Нийт зарлага</span><strong id="financeExpense">0 ₮</strong></div></div><div class="metric" style="margin-top:8px"><span>Үлдэгдэл</span><strong id="financeBalance">0 ₮</strong></div></div>
+        <div id="financeList"></div>
+      </section>
+      <section id="tool-shop" class="tool-panel">
+        <div class="section-header"><div class="section-title">🛒 Цахилгааны барааны булан</div><span id="cartCount" class="dist-badge">Сагс: 0</span></div>
+        <div id="shopList"></div>
+      </section>
+      <section id="tool-admin" class="tool-panel">
+        <div class="section-header"><div class="section-title">🛡️ Админ самбарын демо</div></div>
+        <div class="locked-note">Энэ нь одоогоор зөвхөн туршилтын статистик. Бодит админ эрх, хэрэглэгч хаах/баталгаажуулах үйлдлийг сервер дээр эрхийн шалгалттай хийнэ.</div>
+        <div id="adminStats" class="tool-grid"></div>
+        <div class="card"><strong>Сүүлийн бүртгэлүүд</strong><div id="adminUsers" style="margin-top:8px"></div></div>
+      </section>
+    </main>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav" style="grid-template-columns:repeat(5,1fr)">
+      <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+        <span class="nav-icon">🏠</span><span>Нүүр</span>
+      </button>
+      <button class="nav-item" data-tab="map" onclick="switchTab('map')">
+        <span class="nav-icon">🗺️</span><span>Газрын зураг</span>
+      </button>
+      <button class="nav-item" data-tab="jobs" onclick="switchTab('jobs')">
+        <span class="nav-icon">📋</span><span>Захиалгууд</span>
+        <span id="jobsNavBadge" class="nav-badge" style="display:none;">0</span>
+      </button>
+      <button class="nav-item" data-tab="profile" onclick="switchTab('profile')">
+        <span class="nav-icon">👤</span><span>Профайл</span>
+      </button>
+      <button class="nav-item" data-tab="tools" onclick="switchTab('tools')">
+        <span class="nav-icon">🧰</span><span>Нэмэлт</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL 1: ELECTRICIAN PROFILE -->
+  <div id="profileModal" class="modal-backdrop" onclick="closeBackdrop(event, 'profileModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Цахилгаанчны профайл</div>
+        <button class="close-btn" onclick="closeModal('profileModal')">×</button>
+      </div>
+      <div id="profileModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: REQUEST SERVICE -->
+  <div id="requestModal" class="modal-backdrop" onclick="closeBackdrop(event, 'requestModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">⚡ Цахилгааны үйлчилгээ дуудах</div>
+        <button class="close-btn" onclick="closeModal('requestModal')">×</button>
+      </div>
+      <form onsubmit="submitServiceRequest(event)">
+        <div class="form-group">
+          <label class="form-label">Сонгосон цахилгаанчин</label>
+          <select class="select" id="reqElectricianId" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Үйлчилгээний төрөл</label>
+          <select class="select" id="reqCategory">
+            <option value="Автомат, щит гэмтэл">Автомат, щит гэмтэл</option>
+            <option value="Разетка, унтраалга солих">Разетка, унтраалга солих</option>
+            <option value="Гэрэлтүүлэг, люстр суурилуулах">Гэрэлтүүлэг, люстр суурилуулах</option>
+            <option value="Бүрэн монтаж, утас татах">Бүрэн монтаж, утас татах</option>
+            <option value="380В үйлдвэрлэлийн холболт">380В үйлдвэрлэлийн холболт</option>
+            <option value="Яаралтай гэмтэл (тог тасарсан)">Яаралтай гэмтэл (тог тасарсан)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Яаралтай эсэх</label>
+          <select class="select" id="reqUrgency">
+            <option value="Яаралтай (Одоо)">🔴 Яаралтай (Одоо)</option>
+            <option value="Өнөөдөр">🟡 Өнөөдөр</option>
+            <option value="Цаг товлох">🔵 Цаг товлох</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Гэмтлийн тайлбар *</label>
+          <textarea class="textarea" id="reqDesc" rows="2" required placeholder="Жнь: Гал тогооны разетка шатаж, автомат унаад байна..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Санал болгох үнэ (₮) *</label>
+          <input class="input" type="number" id="reqPrice" step="5000" min="10000" value="50000" required />
+        </div>
+        <button type="submit" class="btn btn-yellow btn-full">🚀 Дуудлага илгээх</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CHAT & PRICE NEGOTIATION -->
+  <div id="chatModal" class="modal-backdrop" onclick="closeBackdrop(event, 'chatModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="chatModalTitle">💬 Чат & Үнэ тохиролцох</div>
+        <button class="close-btn" onclick="closeModal('chatModal')">×</button>
+      </div>
+      <div id="chatJobSummary" style="font-size:12px; color:var(--slate-600); margin-bottom:10px;"></div>
+
+      <div class="negotiate-bar" id="negotiateBar">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:12px; font-weight:800; color:#854d0e;">Одоогийн санал: <span id="currentOfferText">0 ₮</span></span>
+          <button id="acceptPriceBtn" class="btn btn-green btn-sm" onclick="acceptCurrentPrice()">✅ Үнэ зөвшөөрөх</button>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input id="counterPriceInput" type="number" step="5000" class="input" style="padding:7px 10px; font-size:12.5px;" placeholder="Шинэ үнэ (₮)" />
+          <button class="btn btn-navy btn-sm" style="white-space:nowrap;" onclick="sendCounterOffer()">Үнэ санал болгох</button>
+        </div>
+      </div>
+
+      <div class="chat-box" id="chatMessagesBox"></div>
+
+      <form onsubmit="sendChatMessage(event)" style="display:flex; gap:8px;">
+        <input id="chatInput" class="input" placeholder="Мессеж бичих..." required />
+        <button type="submit" class="btn btn-yellow">Илгээх</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: REVIEW & RATING -->
+  <div id="reviewModal" class="modal-backdrop" onclick="closeBackdrop(event, 'reviewModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">⭐ Ажлын үнэлгээ өгөх</div>
+        <button class="close-btn" onclick="closeModal('reviewModal')">×</button>
+      </div>
+      <form onsubmit="submitReview(event)">
+        <div class="form-group">
+          <label class="form-label">Таны үнэлгээ</label>
+          <div class="star-picker" id="starPicker">
+            <span class="on" onclick="pickStar(1)">★</span>
+            <span class="on" onclick="pickStar(2)">★</span>
+            <span class="on" onclick="pickStar(3)">★</span>
+            <span class="on" onclick="pickStar(4)">★</span>
+            <span class="on" onclick="pickStar(5)">★</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Сэтгэгдэл *</label>
+          <textarea class="textarea" id="reviewText" rows="3" required placeholder="Хурдан шуурхай, цэвэрхэн ажилласан..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-yellow btn-full">Үнэлгээ хадгалах</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5: REGISTERED ACCOUNT SWITCHER -->
+  <div id="roleModal" class="modal-backdrop" onclick="closeBackdrop(event, 'roleModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">🔄 Бүртгэлтэй хэрэглэгч сонгох</div>
+        <button class="close-btn" onclick="closeModal('roleModal')">×</button>
+      </div>
+      <div id="roleList"></div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. DATABASE-READY REPOSITORY (EMPTY INITIAL STATE - NO DEMO PEOPLE)
+     *************************************************************************/
+    const DB_KEY = "tsahilgaan_zaluus_clean_db_v1";
+
+    const EMPTY_DATA = {
+      activeUserId: null,
+      userLocation: { lat: 47.9188, lng: 106.9176, label: "Улаанбаатар (47.9188, 106.9176)" },
+      users: [],
+      jobs: [],
+      reviews: [],
+      jobPosts: [],
+      teams: [],
+      finance: [],
+      cart: [],
+      disputes: []
+    };
+
+    function cloneData(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    class DatabaseService {
+      constructor() { this.state = this.load(); }
+      load() {
+        try {
+          const raw = localStorage.getItem(DB_KEY);
+          if (!raw) {
+            localStorage.setItem(DB_KEY, JSON.stringify(EMPTY_DATA));
+            return cloneData(EMPTY_DATA);
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return cloneData(EMPTY_DATA);
+          const state = {
+            ...cloneData(EMPTY_DATA),
+            ...parsed,
+            users: Array.isArray(parsed.users) ? parsed.users : [],
+            jobs: Array.isArray(parsed.jobs) ? parsed.jobs : [],
+            reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
+            jobPosts: Array.isArray(parsed.jobPosts) ? parsed.jobPosts : [],
+            teams: Array.isArray(parsed.teams) ? parsed.teams : [],
+            finance: Array.isArray(parsed.finance) ? parsed.finance : [],
+            cart: Array.isArray(parsed.cart) ? parsed.cart : [],
+            disputes: Array.isArray(parsed.disputes) ? parsed.disputes : [],
+            userLocation: parsed.userLocation && Number.isFinite(Number(parsed.userLocation.lat)) && Number.isFinite(Number(parsed.userLocation.lng))
+              ? parsed.userLocation : cloneData(EMPTY_DATA.userLocation)
+          };
+          if (!state.users.some(u => u.id === state.activeUserId)) state.activeUserId = null;
+          return state;
+        } catch (err) {
+          console.error("Өгөгдөл уншихад алдаа:", err);
+          return cloneData(EMPTY_DATA);
+        }
+      }
+      save() {
+        try {
+          localStorage.setItem(DB_KEY, JSON.stringify(this.state));
+          return true;
+        } catch (err) {
+          console.error("Өгөгдөл хадгалахад алдаа:", err);
+          showToast("⚠️ Хадгалах боломжгүй байна. Төхөөрөмжийн сул зайг шалгана уу.");
+          return false;
+        }
+      }
+      clearAll() {
+        this.state = cloneData(EMPTY_DATA);
+        return this.save();
+      }
+      getActiveUser() {
+        if (!this.state.activeUserId) return null;
+        return this.state.users.find(u => u.id === this.state.activeUserId) || null;
+      }
+      getElectricians() { return this.state.users.filter(u => u.role === "electrician"); }
+      getUserById(id) { return this.state.users.find(u => u.id === id) || null; }
+      getReviewsForElectrician(elecId) { return this.state.reviews.filter(r => r.electricianId === elecId); }
+      getElectricianStats(elecId) {
+        const revs = this.getReviewsForElectrician(elecId);
+        const completedCount = this.state.jobs.filter(j => j.electricianId === elecId && j.status === "completed").length;
+        if (!revs.length) return { avg: "Шинэ", count: 0, completedCount };
+        const sum = revs.reduce((acc, r) => acc + Number(r.rating || 0), 0);
+        return { avg: (sum / revs.length).toFixed(1), count: revs.length, completedCount };
+      }
+    }
+
+    const db = new DatabaseService();
+    db.state.users.filter(u => u.role === "electrician").forEach(u => { if (getActiveJobForElectrician(u.id)) u.available = false; });
+    db.save();
+
+    /*************************************************************************
+     * 2. STATE & HELPERS
+     *************************************************************************/
+    let currentFilter = "all";
+    let currentJobTab = "active";
+    let regRole = "customer";
+    let activeChatJobId = null;
+    let activeReviewJobId = null;
+    let selectedStar = 5;
+    let mapInstance = null;
+    let mapMarkersLayer = null;
+
+    function escapeHtml(str = "") {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function formatMNT(num) {
+      return Number(num || 0).toLocaleString("mn-MN") + " ₮";
+    }
+
+    function normalizePhone(value) {
+      let digits = String(value || "").replace(/\D/g, "");
+      if (digits.startsWith("976") && digits.length === 11) digits = digits.slice(3);
+      return digits;
+    }
+
+    function isJobParticipant(job, user = db.getActiveUser()) {
+      return !!(job && user && (job.customerId === user.id || job.electricianId === user.id));
+    }
+
+    function getActiveJobForElectrician(electricianId, excludeJobId = null) {
+      return db.state.jobs.find(j => j.electricianId === electricianId && j.id !== excludeJobId && ["accepted", "awaiting_confirmation", "disputed"].includes(j.status)) || null;
+    }
+
+    function getJobForCurrentUser(jobId) {
+      const job = db.state.jobs.find(j => j.id === jobId);
+      const user = db.getActiveUser();
+      if (!isJobParticipant(job, user)) {
+        showToast("⛔ Энэ захиалгад хандах эрхгүй байна.");
+        return null;
+      }
+      return job;
+    }
+
+    function calcDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function getStatusInfo(status) {
+      const map = {
+        pending: { label: "Хүлээгдэж буй", cls: "st-pending" },
+        negotiating: { label: "Үнэ тохиролцож буй", cls: "st-negotiating" },
+        accepted: { label: "Ажил явагдаж байна", cls: "st-accepted" },
+        awaiting_confirmation: { label: "Захиалагчийн баталгаажуулалт хүлээж байна", cls: "st-negotiating" },
+        disputed: { label: "Маргаантай", cls: "st-rejected" },
+        completed: { label: "Дууссан", cls: "st-completed" },
+        rejected: { label: "Татгалзсан", cls: "st-rejected" }
+      };
+      return map[status] || map.pending;
+    }
+
+    function nowTimeStr() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+
+    /*************************************************************************
+     * 3. GPS & OPENSTREETMAP
+     *************************************************************************/
+    function detectGPS() {
+      if (!navigator.geolocation) {
+        showToast("Таны хөтөч GPS дэмжихгүй байна.");
+        return;
+      }
+      showToast("📡 GPS байршил тодорхойлж байна...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          updateUserLocation(latitude, longitude, `Миний GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`);
+          showToast("✅ GPS байршил амжилттай шинэчлэгдлээ!");
+        },
+        (err) => {
+          const messages = {
+            1: "GPS ашиглах зөвшөөрөл өгөөгүй байна. Тохиргооноос зөвшөөрнө үү.",
+            2: "Одоогоор байршил тодорхойлох боломжгүй байна.",
+            3: "GPS хүсэлт хугацаа хэтэрлээ. Дахин оролдоно уу."
+          };
+          showToast("📍 " + (messages[err && err.code] || "GPS байршил авч чадсангүй."));
+        },
+        { enableHighAccuracy: true, timeout: 7000 }
+      );
+    }
+
+    function updateUserLocation(lat, lng, label) {
+      db.state.userLocation = { lat, lng, label };
+      const activeUser = db.getActiveUser();
+      if (activeUser) {
+        activeUser.lat = lat;
+        activeUser.lng = lng;
+      }
+      db.save();
+      renderAll();
+      if (mapInstance) {
+        mapInstance.setView([lat, lng], 13);
+        renderMapMarkers();
+      }
+    }
+
+    function initMapIfNeeded() {
+      if (mapInstance) {
+        setTimeout(() => { mapInstance.invalidateSize(); renderMapMarkers(); }, 120);
+        return;
+      }
+      if (!window.L) {
+        document.getElementById("map").innerHTML = '<div class="empty-state">Газрын зургийн сан ачаалсангүй. Интернэт холболтоо шалгана уу.</div>';
+        showToast("Газрын зураг ачаалсангүй. Интернэтээ шалгана уу.");
+        return;
+      }
+      const loc = db.state.userLocation;
+      mapInstance = L.map("map").setView([loc.lat, loc.lng], 13);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(mapInstance);
+      mapMarkersLayer = L.layerGroup().addTo(mapInstance);
+
+      mapInstance.on("click", (e) => {
+        const { lat, lng } = e.latlng;
+        updateUserLocation(lat, lng, `Сонгосон цэг (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+        showToast("📍 Байршил газрын зураг дээр шинэчлэгдлээ");
+      });
+      renderMapMarkers();
+    }
+
+    function renderMapMarkers() {
+      if (!mapInstance || !mapMarkersLayer) return;
+      mapMarkersLayer.clearLayers();
+
+      const loc = db.state.userLocation;
+      const userIcon = L.divIcon({ className: "", html: `<div class="user-pin"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
+      L.marker([loc.lat, loc.lng], { icon: userIcon })
+        .addTo(mapMarkersLayer)
+        .bindPopup(`<strong>Таны байршил</strong><br>${escapeHtml(loc.label)}`);
+
+      const elecs = getSortedElectricians();
+      let nearbyCount = 0;
+
+      elecs.forEach((el) => {
+        if (el.distance <= 5) nearbyCount++;
+        const stats = db.getElectricianStats(el.id);
+        const iconHtml = `<div class="elec-pin" style="opacity:${el.available ? 1 : 0.55}">⚡</div>`;
+        const elecIcon = L.divIcon({ className: "", html: iconHtml, iconSize: [34, 34], iconAnchor: [17, 17] });
+
+        const popupHtml = `
+          <div style="min-width:170px; font-family:sans-serif;">
+            <strong style="color:#0a192f; font-size:13.5px;">${escapeHtml(el.name)}</strong><br/>
+            <span style="font-size:11.5px; color:#475569;">⭐ ${stats.avg} • ${el.experienceYears} жил туршлага</span><br/>
+            <span style="font-size:11.5px; font-weight:700; color:#b45309;">📍 ${el.distance.toFixed(1)} км зайтай</span><br/>
+            <span style="font-size:11px; color:${el.available ? '#15803d' : '#64748b'}; font-weight:700;">
+              ${el.available ? '🟢 Одоо бэлэн' : '⚪ Завгүй'}
+            </span>
+            <div style="margin-top:8px; display:flex; gap:5px;">
+              <button onclick="openElectricianProfile('${el.id}')" style="flex:1; padding:5px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">Профайл</button>
+              <button onclick="openRequestModal('${el.id}')" style="flex:1; padding:5px; border:none; background:#ffd600; color:#0a192f; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer;">Дуудах</button>
+            </div>
+          </div>
+        `;
+        L.marker([el.lat, el.lng], { icon: elecIcon }).addTo(mapMarkersLayer).bindPopup(popupHtml);
+      });
+
+      document.getElementById("mapNearbyCount").textContent = `5 км дотор: ${nearbyCount} цахилгаанчин`;
+    }
+
+    /*************************************************************************
+     * 4. RENDERING
+     *************************************************************************/
+    function getSortedElectricians() {
+      const loc = db.state.userLocation;
+      return db.getElectricians()
+        .filter(e => e.available && !getActiveJobForElectrician(e.id))
+        .filter(e => Number.isFinite(Number(e.lat)) && Number.isFinite(Number(e.lng)))
+        .map((e) => ({ ...e, distance: calcDistanceKm(loc.lat, loc.lng, Number(e.lat), Number(e.lng)) }))
+        .filter(e => Number.isFinite(e.distance))
+        .sort((a, b) => a.distance - b.distance);
+    }
+
+    function renderAll() {
+      const user = db.getActiveUser();
+      const loc = db.state.userLocation;
+
+      document.getElementById("gpsAddressText").textContent = loc.label;
+      document.getElementById("homeHeroGuest").style.display = !user ? "block" : "none";
+      document.getElementById("homeHeroCustomer").style.display = user && user.role === "customer" ? "block" : "none";
+      document.getElementById("homeHeroElectrician").style.display = user && user.role === "electrician" ? "block" : "none";
+
+      if (!user) {
+        document.getElementById("activeUserShort").textContent = "Нэвтрэх";
+        document.getElementById("headerRoleLabel").textContent = "Бүртгүүлээгүй байна";
+        document.getElementById("profileCardName").textContent = "Бүртгэлгүй хэрэглэгч";
+        document.getElementById("profileCardMeta").textContent = "Доорх маягтаар шинэ бүртгэл үүсгэнэ үү";
+      } else {
+        document.getElementById("activeUserShort").textContent = user.name.split(" ")[0];
+        document.getElementById("headerRoleLabel").textContent =
+          user.role === "electrician" ? "Цахилгаанчны горим" : "Хэрэглэгчийн горим";
+        document.getElementById("profileCardName").textContent = user.name;
+        document.getElementById("profileCardMeta").textContent =
+          `${user.role === "electrician" ? "⚡ Цахилгаанчин" : "👤 Хэрэглэгч"} • ${user.phone} • ${user.district}`;
+
+        if (user.role === "electrician") {
+          const stats = db.getElectricianStats(user.id);
+          const incoming = db.state.jobs.filter((j) => j.electricianId === user.id && (j.status === "pending" || j.status === "negotiating")).length;
+          document.getElementById("elecDashWelcome").textContent = `Сайн байна уу, ${user.name}!`;
+          document.getElementById("elecDashStats").textContent = `⭐ ${stats.avg} үнэлгээ • ${stats.completedCount} ажил дууссан • ${incoming} шинэ хүсэлт`;
+          const availBtn = document.getElementById("toggleAvailBtn");
+          availBtn.textContent = user.available ? "🟢 Одоо бэлэн (Дарж солих)" : "⚪ Завгүй (Дарж нээх)";
+          availBtn.className = user.available ? "btn btn-yellow" : "btn btn-outline";
+        }
+      }
+
+      renderElectricianLists();
+      renderJobs();
+      updateNavBadge();
+      renderTools();
+      if (mapInstance) renderMapMarkers();
+    }
+
+    function renderElectricianLists() {
+      let list = getSortedElectricians();
+      if (currentFilter === "available") list = list.filter((e) => e.available);
+      if (currentFilter === "2km") list = list.filter((e) => e.distance <= 2);
+      if (currentFilter === "5km") list = list.filter((e) => e.distance <= 5);
+
+      document.getElementById("elecCountLabel").textContent = `${list.length} илэрц`;
+
+      const container = document.getElementById("electricianList");
+      if (!list.length) {
+        container.innerHTML = `
+          <div class="card empty-state">
+            ⚡ Одоогоор цахилгаанчин бүртгэгдээгүй байна.<br/>
+            <strong>Профайл</strong> хэсгээр орж цахилгаанчнаар бүртгүүлнэ үү.
+            <div style="margin-top:10px;">
+              <button class="btn btn-yellow btn-sm" onclick="goToRegister('electrician')">+ Цахилгаанчин бүртгэх</button>
+            </div>
+          </div>`;
+      } else {
+        container.innerHTML = list.map((el) => buildElectricianCard(el)).join("");
+      }
+
+      const mini = getSortedElectricians().slice(0, 3);
+      document.getElementById("mapElectricianMiniList").innerHTML = mini.length
+        ? mini.map((el) => buildElectricianCard(el)).join("")
+        : `<div class="card empty-state">Газрын зураг дээр харуулах цахилгаанчин хараахан бүртгэгдээгүй байна.</div>`;
+    }
+
+    function buildElectricianCard(el) {
+      const stats = db.getElectricianStats(el.id);
+      const initials = el.name.slice(0, 2).toUpperCase();
+      return `
+        <div class="card">
+          <div class="elec-top">
+            <div class="avatar">
+              ${escapeHtml(initials)}
+              <span class="status-dot ${el.available ? "" : "busy"}"></span>
+            </div>
+            <div class="elec-meta">
+              <div class="elec-name-row">
+                <div class="elec-name">${escapeHtml(el.name)}</div>
+                <span class="dist-badge">📍 ${el.distance.toFixed(1)} км</span>
+              </div>
+              <div class="rating-row">
+                <span class="star">★ ${stats.avg}</span>
+                <span>(${stats.count} үнэлгээ)</span>
+                <span>• ${el.experienceYears} жил туршлага</span>
+              </div>
+              <div style="font-size:12px; color:#475569;">
+                Суурь хөлс: <strong style="color:#0a192f;">${formatMNT(el.baseFee)}</strong> • ${el.available ? "🟢 Бэлэн" : "⚪ Завгүй"}
+              </div>
+            </div>
+          </div>
+          <div class="tags">
+            ${(el.specialties || []).map(s => `<span class="tag">${escapeHtml(s)}</span>`).join("")}
+          </div>
+          <div class="elec-actions">
+            <button class="btn btn-outline btn-sm" onclick="openElectricianProfile('${el.id}')">👤 Профайл</button>
+            <button class="btn btn-yellow btn-sm" onclick="openRequestModal('${el.id}')">⚡ Дуудах</button>
+          </div>
+        </div>`;
+    }
+
+    function renderJobs() {
+      const user = db.getActiveUser();
+      const container = document.getElementById("jobsList");
+
+      if (!user) {
+        container.innerHTML = `
+          <div class="card empty-state">
+            Захиалга харахын тулд эхлээд бүртгүүлж нэвтэрнэ үү.
+            <div style="margin-top:10px;">
+              <button class="btn btn-yellow btn-sm" onclick="switchTab('profile')">Бүртгүүлэх</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const myJobs = db.state.jobs.filter((j) =>
+        user.role === "electrician" ? j.electricianId === user.id : j.customerId === user.id
+      );
+
+      const filtered = myJobs.filter((j) =>
+        currentJobTab === "active"
+          ? ["pending", "negotiating", "accepted", "awaiting_confirmation", "disputed"].includes(j.status)
+          : ["completed", "rejected", "disputed"].includes(j.status)
+      );
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="card empty-state">Энэ хэсэгт одоогоор захиалга алга байна.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.slice().reverse().map((job) => {
+        const st = getStatusInfo(job.status);
+        const cust = db.getUserById(job.customerId);
+        const elec = db.getUserById(job.electricianId);
+        const otherName = user.role === "electrician" ? (cust ? cust.name : "Хэрэглэгч") : (elec ? elec.name : "Цахилгаанчин");
+        const priceDisplay = job.agreedPrice ? `${formatMNT(job.agreedPrice)} (Тохирсон)` : `${formatMNT(job.proposedPrice)} (Санал)`;
+
+        let actionBtns = "";
+        if (user.role === "electrician") {
+          if (job.status === "pending" || job.status === "negotiating") {
+            actionBtns = `
+              <button class="btn btn-green btn-sm" onclick="acceptJob('${job.id}')">✅ Зөвшөөрөх</button>
+              <button class="btn btn-navy btn-sm" onclick="openChatModal('${job.id}')">💬 Үнэ / Чат</button>
+              <button class="btn btn-red btn-sm" onclick="rejectJob('${job.id}')">❌ Татгалзах</button>
+            `;
+          } else if (job.status === "accepted") {
+            actionBtns = `
+              <button class="btn btn-navy btn-sm" onclick="openChatModal('${job.id}')">💬 Чат</button>
+              <button class="btn btn-yellow btn-sm" onclick="completeJob('${job.id}')">🏁 Дууссан гэж мэдэгдэх</button>
+            `;
+          } else if (job.status === "awaiting_confirmation") {
+            actionBtns = `<span class="form-help">Захиалагч баталгаажуулахыг хүлээж байна.</span>`;
+          } else if (job.status === "disputed") {
+            actionBtns = `<span class="form-help">Маргаан шийдвэрлүүлэх хүсэлт бүртгэгдсэн.</span>`;
+          }
+        } else {
+          if (job.status === "pending" || job.status === "negotiating") {
+            actionBtns = `<button class="btn btn-navy btn-sm" onclick="openChatModal('${job.id}')">💬 Чат & Үнэ тохиролцох</button>`;
+          } else if (job.status === "accepted") {
+            actionBtns = `<button class="btn btn-navy btn-sm" onclick="openChatModal('${job.id}')">💬 Чат</button><span class="form-help">Цахилгаанчин ажлаа дууссан гэж мэдэгдэхийг хүлээж байна.</span>`;
+          } else if (job.status === "awaiting_confirmation") {
+            actionBtns = `<button class="btn btn-green btn-sm" onclick="confirmJobCompletion('${job.id}')">✅ Ажил дууссаныг батлах</button><button class="btn btn-red btn-sm" onclick="raiseJobDispute('${job.id}')">⚠️ Маргаан гаргах</button>`;
+          } else if (job.status === "disputed") {
+            actionBtns = `<span class="form-help">Маргаан шийдвэрлүүлэх хүсэлт бүртгэгдсэн.</span>`;
+          } else if (job.status === "completed" && !job.reviewed) {
+            actionBtns = `<button class="btn btn-yellow btn-sm" onclick="openReviewModal('${job.id}')">⭐ Үнэлгээ өгөх</button>`;
+          } else if (job.status === "completed" && job.reviewed) {
+            actionBtns = `<span style="font-size:12px; color:#15803d; font-weight:700;">✅ Үнэлгээ өгсөн</span>`;
+          }
+        }
+
+        return `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <strong style="color:var(--navy-900); font-size:14px;">${escapeHtml(job.category)}</strong>
+              <span class="status-badge ${st.cls}">${st.label}</span>
+            </div>
+            <div style="font-size:12px; color:var(--slate-600); margin-bottom:6px;">
+              ${user.role === "electrician" ? "👤 Захиалагч:" : "⚡ Цахилгаанчин:"} <strong>${escapeHtml(otherName)}</strong> • ${escapeHtml(job.urgency)}
+            </div>
+            <p style="font-size:12.5px; background:var(--slate-100); padding:8px 10px; border-radius:9px; margin-bottom:8px;">
+              ${escapeHtml(job.description)}
+            </p>
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:10px;">
+              <span>💰 <strong>${priceDisplay}</strong></span>
+              <span style="color:#64748b;">🕒 ${escapeHtml(job.createdAt)}</span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">${actionBtns}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function updateNavBadge() {
+      const user = db.getActiveUser();
+      const badge = document.getElementById("jobsNavBadge");
+      if (!user) { badge.style.display = "none"; return; }
+      const count = db.state.jobs.filter((j) =>
+        (user.role === "electrician" ? j.electricianId === user.id : j.customerId === user.id) &&
+        (["pending", "negotiating", "accepted", "awaiting_confirmation", "disputed"].includes(j.status))
+      ).length;
+      badge.style.display = count > 0 ? "grid" : "none";
+      badge.textContent = count;
+    }
+
+    /*************************************************************************
+     * 5. NAVIGATION & INTERACTIONS
+     *************************************************************************/
+    function switchTab(tab) {
+      const target = document.getElementById("page-" + tab);
+      if (!target) return;
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      target.classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      if (tab === "map") initMapIfNeeded();
+    }
+
+    function goToRegister(role) {
+      setRegRole(role);
+      switchTab("profile");
+    }
+
+    function setFilter(f, btn) {
+      currentFilter = f;
+      document.querySelectorAll("#filterChips .chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderElectricianLists();
+    }
+
+    function setJobTab(tab) {
+      currentJobTab = tab;
+      document.getElementById("segActiveBtn").classList.toggle("active", tab === "active");
+      document.getElementById("segHistoryBtn").classList.toggle("active", tab === "history");
+      renderJobs();
+    }
+
+    function setRegRole(role) {
+      regRole = role;
+      document.getElementById("regCustTab").classList.toggle("active", role === "customer");
+      document.getElementById("regElecTab").classList.toggle("active", role === "electrician");
+      document.getElementById("elecRegFields").style.display = role === "electrician" ? "block" : "none";
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function closeBackdrop(e, id) { if (e.target.id === id) closeModal(id); }
+
+    function openElectricianProfile(elecId) {
+      const el = db.getUserById(elecId);
+      if (!el) return;
+      const stats = db.getElectricianStats(el.id);
+      const dist = calcDistanceKm(db.state.userLocation.lat, db.state.userLocation.lng, el.lat, el.lng);
+      const revs = db.getReviewsForElectrician(el.id);
+
+      document.getElementById("profileModalBody").innerHTML = `
+        <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+          <div class="avatar">${escapeHtml(el.name.slice(0,2).toUpperCase())}</div>
+          <div>
+            <div style="font-size:17px; font-weight:800; color:var(--navy-900);">${escapeHtml(el.name)}</div>
+            <div style="font-size:12.5px; color:var(--slate-600);">⭐ ${stats.avg} (${stats.count} үнэлгээ) • 📍 ${dist.toFixed(1)} км</div>
+            <div style="font-size:12px; color:#15803d; font-weight:700;">${el.available ? "🟢 Одоо дуудлага авна" : "⚪ Одоогоор завгүй"}</div>
+          </div>
+        </div>
+        <p style="font-size:13px; line-height:1.5; background:var(--slate-100); padding:10px; border-radius:11px; margin-bottom:10px;">
+          ${escapeHtml(el.bio)}
+        </p>
+        <div style="font-size:12.5px; margin-bottom:10px;">
+          <strong>📞 Утас:</strong> ${escapeHtml(el.phone)}<br/>
+          <strong>🏙️ Хаяг:</strong> ${escapeHtml(el.district)}<br/>
+          <strong>🛠️ Туршлага:</strong> ${el.experienceYears} жил (${stats.completedCount} ажил дууссан)<br/>
+          <strong>🎓 Мэргэжлийн зэрэг:</strong> ${escapeHtml(el.grade || "Тодорхойгүй")}<br/>
+          <strong>📜 Үнэмлэх:</strong> ${escapeHtml(el.certificate || "Оруулаагүй")}<br/>
+          <strong>💵 Дуудлагын суурь хөлс:</strong> ${formatMNT(el.baseFee)}
+          ${el.portfolio ? `<br/><strong>🖼️ Портфолио:</strong> <a href="${escapeHtml(el.portfolio)}" target="_blank" rel="noopener">Ажлын зураг үзэх</a>` : ""}
+        </div>
+        <div class="tags" style="margin-bottom:14px;">
+          ${(el.specialties || []).map(s => `<span class="tag">${escapeHtml(s)}</span>`).join("")}
+        </div>
+        <button class="btn btn-yellow btn-full" onclick="closeModal('profileModal'); openRequestModal('${el.id}')">⚡ Энэ цахилгаанчинг дуудах</button>
+        <div class="section-header"><div class="section-title">Үнэлгээ ба Сэтгэгдлүүд</div></div>
+        ${revs.length ? revs.map(r => `
+          <div style="border-top:1px solid var(--slate-200); padding:8px 0;">
+            <div style="display:flex; justify-content:space-between; font-size:12px;">
+              <strong>${escapeHtml(r.customerName)}</strong>
+              <span class="star">${"★".repeat(r.rating)}</span>
+            </div>
+            <div style="font-size:12.5px; color:var(--slate-600); margin-top:2px;">${escapeHtml(r.comment)}</div>
+          </div>
+        `).join("") : `<div style="font-size:12px; color:#64748b;">Одоогоор үнэлгээ байхгүй байна.</div>`}
+      `;
+      openModal("profileModal");
+    }
+
+    function openRequestModal(preselectedId) {
+      const user = db.getActiveUser();
+      if (!user) {
+        showToast("⚠️ Эхлээд хэрэглэгчээр бүртгүүлнэ үү.");
+        goToRegister("customer");
+        return;
+      }
+      if (user.role === "electrician") {
+        showToast("⚠️ Та одоо цахилгаанчны горимд байна. Хэрэглэгчийн бүртгэл рүү шилжинэ үү.");
+        openRoleSwitcher();
+        return;
+      }
+      const elecs = getSortedElectricians();
+      if (!elecs.length) {
+        showToast("⚠️ Одоогоор бүртгэлтэй цахилгаанчин алга байна.");
+        return;
+      }
+      const select = document.getElementById("reqElectricianId");
+      select.innerHTML = elecs.map(e =>
+        `<option value="${e.id}" ${e.id === preselectedId ? "selected" : ""}>${escapeHtml(e.name)} (${e.distance.toFixed(1)} км • ${formatMNT(e.baseFee)})</option>`
+      ).join("");
+      const chosen = elecs.find(e => e.id === select.value) || elecs[0];
+      document.getElementById("reqPrice").value = chosen.baseFee || 40000;
+      openModal("requestModal");
+    }
+
+    function submitServiceRequest(e) {
+      e.preventDefault();
+      const user = db.getActiveUser();
+      if (!user || user.role !== "customer") {
+        showToast("⛔ Захиалга зөвхөн хэрэглэгчийн бүртгэлээс үүсгэнэ.");
+        return;
+      }
+      const elecId = document.getElementById("reqElectricianId").value;
+      const targetElectrician = db.getUserById(elecId);
+      if (!targetElectrician || targetElectrician.role !== "electrician") {
+        showToast("Цахилгаанчин сонголтоо шалгана уу.");
+        return;
+      }
+      const category = document.getElementById("reqCategory").value;
+      const urgency = document.getElementById("reqUrgency").value;
+      const description = document.getElementById("reqDesc").value.trim();
+      const proposedPrice = Number(document.getElementById("reqPrice").value);
+      if (!description || !Number.isFinite(proposedPrice) || proposedPrice < 10000) {
+        showToast("Тайлбар болон 10,000₮-өөс дээш үнийн санал оруулна уу.");
+        return;
+      }
+
+      const newJob = {
+        id: "job_" + Date.now(),
+        customerId: user.id,
+        electricianId: elecId,
+        category,
+        urgency,
+        description,
+        proposedPrice,
+        agreedPrice: null,
+        status: "pending",
+        location: structuredClone(db.state.userLocation),
+        createdAt: new Date().toISOString().slice(0, 16).replace("T", " "),
+        reviewed: false,
+        messages: [
+          { senderId: user.id, text: `${category}: ${description} (Санал: ${formatMNT(proposedPrice)})`, time: nowTimeStr() }
+        ]
+      };
+      db.state.jobs.push(newJob);
+      db.save();
+      document.getElementById("reqDesc").value = "";
+      closeModal("requestModal");
+      renderAll();
+      setJobTab("active");
+      switchTab("jobs");
+      showToast("🚀 Дуудлага амжилттай илгээгдлээ!");
+    }
+
+    function toggleMyAvailability() {
+      const user = db.getActiveUser();
+      if (!user || user.role !== "electrician") return;
+      const activeJob = getActiveJobForElectrician(user.id);
+      if (activeJob && user.available) {
+        showToast("🔒 Идэвхтэй ажил дуусаж, захиалагч баталгаажуулах хүртэл шинэ дуудлага авах боломжгүй.");
+        return;
+      }
+      user.available = !user.available;
+      db.save();
+      renderAll();
+      showToast(user.available ? "🟢 Та одоо дуудлага авахад бэлэн боллоо" : "⚪ Таны төлөв 'Завгүй' боллоо");
+    }
+
+    function acceptJob(jobId) {
+      const job = getJobForCurrentUser(jobId);
+      const user = db.getActiveUser();
+      if (!job || !user || user.role !== "electrician" || job.electricianId !== user.id) {
+        showToast("⛔ Зөвхөн тухайн захиалгад сонгогдсон цахилгаанчин зөвшөөрнө.");
+        return;
+      }
+      if (!["pending", "negotiating"].includes(job.status)) {
+        showToast("Энэ захиалгын төлөв өөрчлөгдсөн байна.");
+        return;
+      }
+      const activeJob = getActiveJobForElectrician(user.id, job.id);
+      if (activeJob) {
+        showToast("🔒 Та эхлээд одоогийн ажлаа дуусгаж, захиалагчаар баталгаажуулуулна уу.");
+        return;
+      }
+      job.status = "accepted";
+      user.available = false;
+      job.agreedPrice = Number(job.proposedPrice);
+      job.messages = Array.isArray(job.messages) ? job.messages : [];
+      job.messages.push({ senderId: "system", text: `✅ Цахилгаанчин дуудлагыг ${formatMNT(job.agreedPrice)}-р зөвшөөрлөө.`, time: nowTimeStr() });
+      db.save();
+      renderAll();
+      showToast("✅ Захиалгыг зөвшөөрлөө!");
+    }
+
+    function rejectJob(jobId) {
+      const job = getJobForCurrentUser(jobId);
+      const user = db.getActiveUser();
+      if (!job || !user || user.role !== "electrician" || job.electricianId !== user.id) {
+        showToast("⛔ Зөвхөн тухайн захиалгад сонгогдсон цахилгаанчин татгалзана.");
+        return;
+      }
+      if (!["pending", "negotiating"].includes(job.status)) return;
+      job.status = "rejected";
+      job.messages = Array.isArray(job.messages) ? job.messages : [];
+      job.messages.push({ senderId: "system", text: "❌ Цахилгаанчин дуудлагаас татгалзлаа.", time: nowTimeStr() });
+      db.save();
+      renderAll();
+      showToast("Захиалгаас татгалзлаа.");
+    }
+
+    function completeJob(jobId) {
+      const job = getJobForCurrentUser(jobId);
+      const user = db.getActiveUser();
+      if (!job || !user || user.role !== "electrician" || job.electricianId !== user.id) {
+        showToast("Ажлыг дууссан гэж зөвхөн тухайн цахилгаанчин мэдэгдэнэ."); return;
+      }
+      if (job.status !== "accepted") { showToast("Зөвхөн идэвхтэй ажлыг дууссан гэж мэдэгдэнэ."); return; }
+      if (!confirm("Та энэ ажлыг бүрэн дуусгасан уу? Захиалагчид баталгаажуулах хүсэлт илгээнэ.")) return;
+      job.status = "awaiting_confirmation";
+      if (!job.agreedPrice) job.agreedPrice = job.proposedPrice;
+      job.messages = Array.isArray(job.messages) ? job.messages : [];
+      job.messages.push({ senderId: "system", text: `🏁 ${user.name} ажлаа дууссан гэж мэдэгдлээ. Захиалагч баталгаажуулах шаардлагатай.`, time: nowTimeStr() });
+      db.save(); renderAll();
+      showToast("📩 Захиалагчид баталгаажуулах хүсэлт илгээгдлээ.");
+    }
+
+    function confirmJobCompletion(jobId) {
+      const job = getJobForCurrentUser(jobId);
+      const user = db.getActiveUser();
+      if (!job || !user || user.role !== "customer" || job.customerId !== user.id || job.status !== "awaiting_confirmation") {
+        showToast("Зөвхөн тухайн захиалагч дууссаныг батална."); return;
+      }
+      if (!confirm("Ажил бүрэн дууссан гэж баталгаажуулах уу? Баталсны дараа цахилгаанчин дараагийн ажлаа авч болно.")) return;
+      job.status = "completed";
+      job.completedAt = new Date().toISOString();
+      job.messages = Array.isArray(job.messages) ? job.messages : [];
+      job.messages.push({ senderId: "system", text: `✅ ${user.name} ажил дууссаныг баталгаажууллаа. Цахилгаанчин дараагийн ажлаа авах боломжтой.`, time: nowTimeStr() });
+      const electrician = db.getUserById(job.electricianId);
+      if (electrician) electrician.available = true;
+      db.save(); renderAll();
+      showToast("✅ Ажил баталгаажлаа. Цахилгачин дараагийн ажлаа авах боломжтой боллоо.");
+    }
+
+    function raiseJobDispute(jobId) {
+      const job = getJobForCurrentUser(jobId);
+      const user = db.getActiveUser();
+      if (!job || !user || user.role !== "customer" || job.customerId !== user.id || job.status !== "awaiting_confirmation") return;
+      const reason = prompt("Ажлын талаар ямар асуудал гарсан бэ?");
+      if (!reason || !reason.trim()) return;
+      job.status = "disputed";
+      db.state.disputes.push({ id:"dispute_"+Date.now(), jobId:job.id, userId:user.id, reason:reason.trim().slice(0,800), createdAt:new Date().toISOString() });
+      job.messages = Array.isArray(job.messages) ? job.messages : [];
+      job.messages.push({ senderId:"system", text:"⚠️ Захиалагч маргаан гаргалаа. Шийдвэрлэх хүртэл дараагийн ажил авах эрх нээгдэхгүй.", time:nowTimeStr() });
+      db.save(); renderAll(); showToast("Маргааны хүсэлт хадгалагдлаа.");
+    }
+
+    /*************************************************************************
+     * 6. CHAT & NEGOTIATION
+     *************************************************************************/
+    function openChatModal(jobId) {
+      const job = getJobForCurrentUser(jobId);
+      if (!job) return;
+      activeChatJobId = jobId;
+      renderChatModal();
+      openModal("chatModal");
+    }
+
+    function renderChatModal() {
+      const job = db.state.jobs.find(j => j.id === activeChatJobId);
+      const user = db.getActiveUser();
+      if (!job || !user || !isJobParticipant(job, user)) {
+        closeModal("chatModal");
+        return;
+      }
+      job.messages = Array.isArray(job.messages) ? job.messages : [];
+
+      const cust = db.getUserById(job.customerId);
+      const elec = db.getUserById(job.electricianId);
+      const other = user.role === "electrician" ? cust : elec;
+
+      document.getElementById("chatModalTitle").textContent = `💬 ${other ? other.name : "Хэрэглэгч"}`;
+      document.getElementById("chatJobSummary").textContent = `${job.category} • ${getStatusInfo(job.status).label}`;
+      document.getElementById("currentOfferText").textContent = formatMNT(job.agreedPrice || job.proposedPrice);
+      document.getElementById("negotiateBar").style.display = (job.status === "pending" || job.status === "negotiating") ? "block" : "none";
+
+      const box = document.getElementById("chatMessagesBox");
+      box.innerHTML = job.messages.map(m => {
+        const cls = m.senderId === "system" ? "system" : (m.senderId === user.id ? "mine" : "theirs");
+        return `<div class="msg ${cls}">${escapeHtml(m.text)}<span class="msg-time">${escapeHtml(m.time)}</span></div>`;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      const job = db.state.jobs.find(j => j.id === activeChatJobId);
+      const user = db.getActiveUser();
+      if (!text || !job || !user || !isJobParticipant(job, user)) {
+        showToast("⛔ Энэ чатад хандах эрхгүй байна.");
+        return;
+      }
+      if (!["pending", "negotiating", "accepted"].includes(job.status)) {
+        showToast("Энэ захиалгын чат хаагдсан байна.");
+        return;
+      }
+      job.messages = Array.isArray(job.messages) ? job.messages : [];
+      job.messages.push({ senderId: user.id, text: text.slice(0, 1000), time: nowTimeStr() });
+      db.save();
+      input.value = "";
+      renderChatModal();
+    }
+
+    function sendCounterOffer() {
+      const val = Number(document.getElementById("counterPriceInput").value);
+      const job = getJobForCurrentUser(activeChatJobId);
+      const user = db.getActiveUser();
+      if (!val || !Number.isFinite(val) || val < 5000 || val > 100000000 || !job || !user) {
+        showToast("Зөв үнийн дүн оруулна уу (5,000₮–100,000,000₮)");
+        return;
+      }
+      if (!["pending", "negotiating"].includes(job.status)) {
+        showToast("Үнэ зөвхөн захиалга хүлээгдэж байх үед тохиролцоно.");
+        return;
+      }
+      job.proposedPrice = val;
+      job.status = "negotiating";
+      job.messages = Array.isArray(job.messages) ? job.messages : [];
+      job.messages.push({ senderId: "system", text: `💰 ${user.name} шинэ үнэ санал болголоо: ${formatMNT(val)}`, time: nowTimeStr() });
+      db.save();
+      document.getElementById("counterPriceInput").value = "";
+      renderChatModal();
+      renderAll();
+      showToast("💰 Шинэ үнийн санал илгээгдлээ");
+    }
+
+    function acceptCurrentPrice() {
+      const job = getJobForCurrentUser(activeChatJobId);
+      const user = db.getActiveUser();
+      if (!job || !user || !["pending", "negotiating"].includes(job.status)) {
+        showToast("Энэ үнийг одоо зөвшөөрөх боломжгүй байна.");
+        return;
+      }
+      if (user.role === "electrician") {
+        const activeJob = getActiveJobForElectrician(user.id, job.id);
+        if (activeJob) { showToast("🔒 Та эхлээд одоогийн ажлаа дуусгаж баталгаажуулуулна уу."); return; }
+      }
+      job.agreedPrice = Number(job.proposedPrice);
+      job.status = "accepted";
+      if (user.role === "electrician") user.available = false;
+      const assignedElectrician = db.getUserById(job.electricianId);
+      if (assignedElectrician) assignedElectrician.available = false;
+      job.messages = Array.isArray(job.messages) ? job.messages : [];
+      job.messages.push({ senderId: "system", text: `✅ ${user.name} ${formatMNT(job.agreedPrice)} үнийг зөвшөөрч захиалга баталгаажлаа!`, time: nowTimeStr() });
+      db.save();
+      renderChatModal();
+      renderAll();
+      showToast("✅ Үнэ тохирч, захиалга баталгаажлаа!");
+    }
+
+    /*************************************************************************
+     * 7. REVIEWS
+     *************************************************************************/
+    function openReviewModal(jobId) {
+      const job = getJobForCurrentUser(jobId);
+      const user = db.getActiveUser();
+      if (!job || !user || user.role !== "customer" || job.customerId !== user.id || job.status !== "completed" || job.reviewed) {
+        showToast("⛔ Зөвхөн дууссан ажлын захиалагч нэг удаа үнэлгээ өгнө.");
+        return;
+      }
+      activeReviewJobId = jobId;
+      pickStar(5);
+      openModal("reviewModal");
+    }
+
+    function pickStar(n) {
+      selectedStar = n;
+      document.querySelectorAll("#starPicker span").forEach((sp, idx) => sp.classList.toggle("on", idx < n));
+    }
+
+    function submitReview(e) {
+      e.preventDefault();
+      const job = db.state.jobs.find(j => j.id === activeReviewJobId);
+      const user = db.getActiveUser();
+      if (!job || !user || user.role !== "customer" || job.customerId !== user.id || job.status !== "completed" || job.reviewed) {
+        showToast("Энэ ажилд үнэлгээ өгөх боломжгүй байна.");
+        return;
+      }
+      const comment = document.getElementById("reviewText").value.trim();
+      if (!comment) { showToast("Сэтгэгдлээ бичнэ үү."); return; }
+
+      db.state.reviews.push({
+        id: "rev_" + Date.now(),
+        jobId: job.id,
+        electricianId: job.electricianId,
+        customerName: user.name,
+        rating: selectedStar,
+        comment: comment.slice(0, 1000),
+        date: new Date().toISOString().slice(0, 10)
+      });
+      job.reviewed = true;
+      db.save();
+      document.getElementById("reviewText").value = "";
+      closeModal("reviewModal");
+      renderAll();
+      showToast("⭐ Баярлалаа! Таны үнэлгээ хадгалагдлаа.");
+    }
+
+    /*************************************************************************
+     * 8. REGISTRATION & ACCOUNT SWITCHER
+     *************************************************************************/
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const phone = normalizePhone(document.getElementById("regPhone").value);
+      const district = document.getElementById("regDistrict").value.trim();
+      const loc = db.state.userLocation;
+
+      if (name.length < 2 || !district || !/^\d{8}$/.test(phone)) {
+        showToast("Нэр, хаяг болон 8 оронтой утасны дугаараа зөв оруулна уу.");
+        return;
+      }
+      if (db.state.users.some(u => normalizePhone(u.phone) === phone)) {
+        showToast("Энэ утасны дугаараар бүртгэл үүссэн байна. Бүртгэл солих хэсгийг ашиглана уу.");
+        return;
+      }
+
+      const newUser = {
+        id: (regRole === "electrician" ? "elec_" : "cust_") + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        role: regRole,
+        name: name.slice(0, 80),
+        phone,
+        district: district.slice(0, 160),
+        lat: Number(loc.lat),
+        lng: Number(loc.lng),
+        createdAt: new Date().toISOString()
+      };
+
+      if (regRole === "electrician") {
+        const exp = Number(document.getElementById("regExp").value);
+        const fee = Number(document.getElementById("regFee").value);
+        if (!Number.isFinite(exp) || exp < 0 || exp > 60 || !Number.isFinite(fee) || fee < 0) {
+          showToast("Туршлага болон суурь хөлсний дүнг шалгана уу.");
+          return;
+        }
+        newUser.experienceYears = exp;
+        newUser.grade = document.getElementById("regGrade").value;
+        newUser.certificate = document.getElementById("regCertificate").value.trim().slice(0,160);
+        const portfolio = document.getElementById("regPortfolio").value.trim();
+        if (portfolio && !/^https?:\/\//i.test(portfolio)) { showToast("Портфолио холбоос https:// эсвэл http://-ээр эхэлнэ."); return; }
+        newUser.portfolio = portfolio;
+        newUser.baseFee = fee;
+        newUser.specialties = document.getElementById("regSpecs").value.split(",").map(s => s.trim().slice(0, 60)).filter(Boolean).slice(0, 12);
+        newUser.bio = document.getElementById("regBio").value.trim().slice(0, 500);
+        newUser.available = true;
+      }
+
+      db.state.users.push(newUser);
+      db.state.activeUserId = newUser.id;
+      if (!db.save()) {
+        db.state.users = db.state.users.filter(u => u.id !== newUser.id);
+        db.state.activeUserId = null;
+        return;
+      }
+
+      document.getElementById("regName").value = "";
+      document.getElementById("regPhone").value = "";
+      document.getElementById("regDistrict").value = "";
+      renderAll();
+      switchTab("home");
+      showToast(`🎉 ${name} амжилттай бүртгэгдлээ!`);
+    }
+
+    function openRoleSwitcher() {
+      const list = document.getElementById("roleList");
+      if (!db.state.users.length) {
+        list.innerHTML = `
+          <div class="empty-state" style="padding:14px;">
+            Одоогоор бүртгэлтэй хэрэглэгч эсвэл цахилгаанчин байхгүй байна.
+            <div style="margin-top:12px; display:flex; gap:8px;">
+              <button class="btn btn-yellow btn-sm" style="flex:1;" onclick="closeModal('roleModal'); goToRegister('customer')">👤 Хэрэглэгч бүртгэх</button>
+              <button class="btn btn-navy btn-sm" style="flex:1;" onclick="closeModal('roleModal'); goToRegister('electrician')">⚡ Цахилгаанчин бүртгэх</button>
+            </div>
+          </div>`;
+      } else {
+        list.innerHTML = db.state.users.map(u => {
+          const isCurr = u.id === db.state.activeUserId;
+          return `
+            <div class="card" style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; ${isCurr ? 'border:2px solid var(--navy-900); background:var(--yellow-soft);' : ''}">
+              <div>
+                <div style="font-size:13.5px; font-weight:800; color:var(--navy-900);">${escapeHtml(u.name)}</div>
+                <div style="font-size:11.5px; color:var(--slate-600);">${u.role === "electrician" ? "⚡ Цахилгаанчин" : "👤 Хэрэглэгч"} • ${escapeHtml(u.phone)}</div>
+              </div>
+              <button class="btn btn-sm ${isCurr ? 'btn-navy' : 'btn-yellow'}" onclick="switchAccount('${u.id}')">
+                ${isCurr ? 'Идэвхтэй' : 'Сонгох'}
+              </button>
+            </div>`;
+        }).join("") + `
+          <button class="btn btn-outline btn-full btn-sm" onclick="closeModal('roleModal'); switchTab('profile')">+ Шинэ бүртгэл нэмэх</button>
+        `;
+      }
+      openModal("roleModal");
+    }
+
+    function switchAccount(userId) {
+      if (!db.getUserById(userId)) {
+        showToast("Бүртгэл олдсонгүй. Дахин оролдоно уу.");
+        return;
+      }
+      db.state.activeUserId = userId;
+      db.save();
+      closeModal("roleModal");
+      renderAll();
+      showToast("🔄 Бүртгэл амжилттай солигдлоо");
+    }
+
+    function clearAllData() {
+      if (confirm("Бүртгэсэн бүх хэрэглэгч, захиалга, чатыг бүрэн устгах уу?")) {
+        if (!db.clearAll()) return;
+        closeModal("roleModal");
+        renderAll();
+        switchTab("home");
+        showToast("🗑️ Бүх өгөгдөл цэвэрлэгдлээ");
+      }
+    }
+
+
+    /*************************************************************************
+     * 9. WORK HUB MODULES (LOCAL PROTOTYPE)
+     *************************************************************************/
+    function showTool(name) {
+      document.querySelectorAll(".tool-panel").forEach(p => p.classList.remove("active"));
+      const panel = document.getElementById("tool-" + name);
+      if (panel) panel.classList.add("active");
+      renderTools();
+    }
+
+    function requireAccount() {
+      const user = db.getActiveUser();
+      if (!user) { showToast("Эхлээд бүртгүүлж нэвтэрнэ үү."); switchTab("profile"); return null; }
+      return user;
+    }
+
+    function createJobPost() {
+      const user = requireAccount(); if (!user) return;
+      const title = prompt("Ажлын нэр / төрөл:"); if (!title || !title.trim()) return;
+      const location = prompt("Ажлын байршил:", user.district) || "Байршил тодорхойгүй";
+      const budget = Number(prompt("Төсөв (₮):", "500000") || 0);
+      const details = prompt("Ажлын дэлгэрэнгүй:") || "";
+      db.state.jobPosts.push({ id:"post_"+Date.now(), userId:user.id, author:user.name, title:title.trim().slice(0,100), location:location.slice(0,160), budget:Number.isFinite(budget)?Math.max(0,budget):0, details:details.slice(0,1000), applicants:[], createdAt:new Date().toISOString(), status:"open" });
+      db.save(); renderTools(); showToast("Ажлын зар нийтлэгдлээ.");
+    }
+
+    function applyJobPost(postId) {
+      const user = requireAccount(); if (!user) return;
+      if (user.role !== "electrician") { showToast("Ажилд хүсэлт илгээхийн тулд цахилгаанчны бүртгэлээр нэвтэрнэ үү."); return; }
+      const post = db.state.jobPosts.find(p => p.id === postId); if (!post || post.userId === user.id) return;
+      if (!post.applicants.includes(user.id)) post.applicants.push(user.id);
+      db.save(); renderTools(); showToast("Ажилд орох хүсэлт илгээгдлээ.");
+    }
+
+    function createTeam() {
+      const user = requireAccount(); if (!user) return;
+      if (user.role !== "electrician") { showToast("Багийг цахилгаанчин эсвэл багийн ахлагч үүсгэнэ."); return; }
+      const name = prompt("Багийн нэр:"); if (!name || !name.trim()) return;
+      const target = Math.max(2, Math.min(10, Number(prompt("Багийн нийт гишүүний зорилтот тоо (2–10):", "5") || 5)));
+      db.state.teams.push({ id:"team_"+Date.now(), name:name.trim().slice(0,80), leaderId:user.id, leaderName:user.name, memberIds:[user.id], target, createdAt:new Date().toISOString() });
+      db.save(); renderTools(); showToast("Баг үүслээ. Гишүүд элсүүлэх боломжтой.");
+    }
+
+    function joinTeam(teamId) {
+      const user = requireAccount(); if (!user) return;
+      if (user.role !== "electrician") { showToast("Зөвхөн цахилгаанчин багт элсэх боломжтой."); return; }
+      const team = db.state.teams.find(t => t.id === teamId); if (!team) return;
+      if (!team.memberIds.includes(user.id) && team.memberIds.length < team.target) team.memberIds.push(user.id);
+      db.save(); renderTools(); showToast("Багийн мэдээлэл шинэчлэгдлээ.");
+    }
+
+    function calculateEstimate() {
+      const val = id => Math.max(0, Number(document.getElementById(id)?.value || 0));
+      const cable = val("calcCable") * val("calcCablePrice"), materials = val("calcMaterials"), labor = val("calcLabor");
+      document.getElementById("calcTotal").textContent = formatMNT(cable + materials + labor);
+      document.getElementById("calcBreakdown").textContent = `Кабель: ${formatMNT(cable)} • Бусад материал: ${formatMNT(materials)} • Ажлын хөлс: ${formatMNT(labor)}`;
+    }
+
+    function addFinanceEntry() {
+      const user = requireAccount(); if (!user) return;
+      const type = prompt("Төрөл: орлого эсвэл зарлага гэж бичнэ үү", "орлого");
+      if (!type || !["орлого","зарлага"].includes(type.trim().toLowerCase())) { showToast("'орлого' эсвэл 'зарлага' гэж оруулна уу."); return; }
+      const amount = Number(prompt("Мөнгөн дүн (₮):", "50000") || 0);
+      if (!Number.isFinite(amount) || amount <= 0) { showToast("Зөв мөнгөн дүн оруулна уу."); return; }
+      const note = prompt("Тайлбар:") || "Тайлбаргүй";
+      db.state.finance.push({ id:"fin_"+Date.now(), userId:user.id, type:type.trim().toLowerCase(), amount, note:note.slice(0,160), date:new Date().toISOString() });
+      db.save(); renderTools(); showToast("Санхүүгийн бүртгэл хадгалагдлаа.");
+    }
+
+    const SHOP_ITEMS = [
+      {id:"wire25",name:"3×2.5 мм² кабель",price:3200,unit:"метр"},
+      {id:"wire15",name:"3×1.5 мм² кабель",price:2200,unit:"метр"},
+      {id:"socket",name:"Газардуулгатай розетка",price:8500,unit:"ширхэг"},
+      {id:"breaker",name:"Автомат таслуур  C16",price:18000,unit:"ширхэг"},
+      {id:"conduit",name:"Хар хоолой Ø20",price:900,unit:"метр"}
+    ];
+    function addToCart(itemId) {
+      const user = requireAccount(); if (!user) return;
+      const item = SHOP_ITEMS.find(x => x.id === itemId); if (!item) return;
+      const found = db.state.cart.find(x => x.itemId === itemId && x.userId === user.id);
+      if (found) found.qty += 1; else db.state.cart.push({ userId:user.id, itemId, qty:1 });
+      db.save(); renderTools(); showToast("Сагсанд нэмлээ. Энэ нь одоогоор захиалгын демо.");
+    }
+
+    function renderTools() {
+      const user = db.getActiveUser();
+      const posts = db.state.jobPosts || [];
+      document.getElementById("jobPostsList").innerHTML = posts.length ? posts.slice().reverse().map(p => {
+        const mine = user && p.userId === user.id;
+        return `<div class="card"><strong>${escapeHtml(p.title)}</strong><div class="rating-row">📍 ${escapeHtml(p.location)} • 💰 ${formatMNT(p.budget)}</div><p style="font-size:12px;margin:6px 0">${escapeHtml(p.details)}</p><div style="font-size:11px;color:var(--slate-600);margin-bottom:8px">Захиалагч: ${escapeHtml(p.author)} • Хүсэлт: ${p.applicants.length}</div>${user && user.role === "electrician" && !mine ? `<button class="btn btn-yellow btn-sm" onclick="applyJobPost('${p.id}')">Хүсэлт илгээх</button>` : mine ? `<span class="form-help">Таны зар</span>` : `<span class="form-help">Хүсэлт илгээхийн тулд цахилгаанчнаар нэвтэрнэ үү.</span>`}</div>`;
+      }).join("") : `<div class="card empty-state">Одоогоор ажлын зар алга. “Зар нэмэх” товчоор эхний зараа оруулна уу.</div>`;
+      const teams = db.state.teams || [];
+      document.getElementById("teamsList").innerHTML = teams.length ? teams.map(t => `<div class="card"><strong>👷 ${escapeHtml(t.name)}</strong><div class="rating-row">Ахлагч: ${escapeHtml(t.leaderName)} • ${t.memberIds.length}/${t.target} гишүүн</div><div class="form-help">${t.memberIds.map(id => escapeHtml(db.getUserById(id)?.name || "Гишүүн")).join(" · ")}</div>${user && user.role === "electrician" && !t.memberIds.includes(user.id) && t.memberIds.length < t.target ? `<button class="btn btn-yellow btn-sm" onclick="joinTeam('${t.id}')">Багт элсэх</button>` : ""}</div>`).join("") : `<div class="card empty-state">Баг хараахан үүсээгүй байна.</div>`;
+      const entries = (db.state.finance || []).filter(x => user && x.userId === user.id);
+      const income = entries.filter(x=>x.type==="орлого").reduce((a,x)=>a+x.amount,0), expense=entries.filter(x=>x.type==="зарлага").reduce((a,x)=>a+x.amount,0);
+      document.getElementById("financeIncome").textContent = formatMNT(income); document.getElementById("financeExpense").textContent = formatMNT(expense); document.getElementById("financeBalance").textContent = formatMNT(income-expense);
+      document.getElementById("financeList").innerHTML = entries.length ? entries.slice().reverse().map(x=>`<div class="card" style="padding:10px"><strong>${x.type==="орлого"?"🟢 Орлого":"🔴 Зарлага"} • ${formatMNT(x.amount)}</strong><div class="form-help">${escapeHtml(x.note)} • ${new Date(x.date).toLocaleDateString("mn-MN")}</div></div>`).join("") : `<div class="card empty-state">Санхүүгийн бүртгэл алга.</div>`;
+      const cart = (db.state.cart || []).filter(x=>user && x.userId===user.id);
+      document.getElementById("cartCount").textContent = `Сагс: ${cart.reduce((a,x)=>a+x.qty,0)}`;
+      document.getElementById("shopList").innerHTML = SHOP_ITEMS.map(item=>{const q=cart.find(x=>x.itemId===item.id)?.qty||0;return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><strong>${item.name}</strong><div class="form-help">${formatMNT(item.price)} / ${item.unit} ${q?`• Сагсанд: ${q}`:""}</div></div><button class="btn btn-yellow btn-sm" onclick="addToCart('${item.id}')">+ Нэмэх</button></div>`}).join("");
+      document.getElementById("adminStats").innerHTML = [["Хэрэглэгч",db.state.users.length],["Цахилгаанчин",db.state.users.filter(u=>u.role==="electrician").length],["Захиалга",db.state.jobs.length],["Ажлын зар",posts.length],["Баг",teams.length],["Маргаан",(db.state.disputes||[]).length]].map(([label,n])=>`<div class="metric"><span>${label}</span><strong>${n}</strong></div>`).join("");
+      document.getElementById("adminUsers").innerHTML = db.state.users.slice(-8).reverse().map(u=>`<div style="padding:6px 0;border-bottom:1px solid var(--slate-200);font-size:12px">${escapeHtml(u.name)} • ${u.role==="electrician"?"Цахилгаанчин":"Хэрэглэгч"} • ${escapeHtml(u.phone)}</div>`).join("") || `<span class="form-help">Бүртгэл алга.</span>`;
+    }
+
+    // Initialize App
+    try {
+      renderAll();
+    } catch (err) {
+      console.error("Апп эхлүүлэхэд алдаа:", err);
+      showToast("Апп эхлүүлэхэд алдаа гарлаа. Хуудсыг дахин ачаална уу.");
+    }
+  </script>
+</body>
+</html>

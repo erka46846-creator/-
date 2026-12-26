@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#0a192f" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Цахилгаан Залуус</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root{--navy:#0a192f;--n8:#112240;--n7:#1d3557;--y:#ffd600;--ys:#fff9db;--bg:#f8fafc;--s1:#f1f5f9;--s2:#e2e8f0;--s4:#94a3b8;--s6:#475569;--s8:#1e293b;--g:#10b981;--r:#ef4444;--org:#ea580c}
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:linear-gradient(135deg,#06101f,#112240);color:var(--s8);min-height:100vh;display:flex;justify-content:center}
+    .app-shell{width:100%;max-width:460px;min-height:100vh;background:var(--bg);position:relative;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(0,0,0,.35);padding-bottom:78px}
+    .top-header{background:var(--navy);color:#fff;padding:12px 14px 10px;position:sticky;top:0;z-index:900;border-bottom:2px solid var(--y)}
+    .header-row,.brand,.header-actions,.gps-bar,.gps-info{display:flex;align-items:center}.header-row,.gps-bar{justify-content:space-between;gap:8px}.brand{gap:10px}.header-actions,.gps-info{gap:6px}
+    .brand-logo{width:36px;height:36px;border-radius:11px;background:var(--y);color:var(--navy);display:grid;place-items:center;font-size:19px;font-weight:900}
+    .brand-title{font-size:15.5px;font-weight:800;line-height:1.15}.brand-sub{font-size:11px;color:var(--y);font-weight:600}
+    .role-pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,214,0,.45);color:#fff;padding:6px 10px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer}
+    .share-pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;padding:6px 9px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+    .admin-pill{background:var(--y);color:var(--navy);border:none;padding:6px 9px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer}
+    .gps-bar{margin-top:8px;background:var(--n8);border-radius:10px;padding:7px 10px;font-size:12px}.gps-info{color:#cbd5e1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+    .gps-btn{background:var(--y);color:var(--navy);border:none;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0}
+    .page{display:none;padding:14px}.page.active{display:block}
+    .hero-card{background:linear-gradient(135deg,var(--navy),var(--n7));color:#fff;border-radius:18px;padding:16px;margin-bottom:14px}
+    .hero-badge{display:inline-block;background:var(--y);color:var(--navy);font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;margin-bottom:8px}
+    .hero-card h2{font-size:17px;line-height:1.3;margin-bottom:6px}.hero-card p{font-size:12.5px;color:#cbd5e1;line-height:1.45;margin-bottom:12px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:12px;padding:11px 14px;font-size:13.5px;font-weight:700;cursor:pointer;text-decoration:none}
+    .btn:active{transform:scale(.97)}.btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn-yellow{background:var(--y);color:var(--navy)}.btn-navy{background:var(--navy);color:#fff}.btn-outline{background:#fff;color:var(--navy);border:1.5px solid var(--s2)}
+    .btn-green{background:var(--g);color:#fff}.btn-red{background:#fee2e2;color:#b91c1c}.btn-sm{padding:7px 11px;font-size:12px;border-radius:9px}.btn-full{width:100%}
+    .section-header{display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px}.section-title{font-size:15px;font-weight:800;color:var(--navy)}
+    .chip-row{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+    .chip{border:1px solid var(--s2);background:#fff;color:var(--s6);padding:6px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}.chip.active{background:var(--navy);color:var(--y);border-color:var(--navy)}
+    .card{background:#fff;border-radius:18px;padding:14px;box-shadow:0 2px 10px rgba(10,25,47,.06);border:1px solid var(--s2);margin-bottom:12px}
+    .card.brig{border-left:4px solid var(--org)}
+    .empty-state{text-align:center;padding:24px 16px;color:var(--s6);font-size:13px;line-height:1.5}
+    .elec-top{display:flex;gap:12px;align-items:flex-start}
+    .avatar{width:52px;height:52px;border-radius:15px;background:var(--navy);color:var(--y);font-weight:900;font-size:17px;display:grid;place-items:center;flex-shrink:0;position:relative}
+    .avatar.brig{background:var(--org);color:#fff}.avatar img{width:100%;height:100%;object-fit:cover;border-radius:15px;display:block}
+    .status-dot{position:absolute;bottom:-2px;right:-2px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:var(--g)}.status-dot.busy{background:var(--s4)}
+    .elec-meta{flex:1;min-width:0}.elec-name-row{display:flex;align-items:center;justify-content:space-between;gap:6px}.elec-name{font-size:15px;font-weight:800;color:var(--navy)}
+    .dist-badge{background:var(--ys);color:#92400e;border:1px solid #fde047;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
+    .brig-badge{display:inline-block;background:#ffedd5;color:#9a3412;border:1px solid #fdba74;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;margin-top:3px}
+    .rating-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--s6);margin:4px 0;flex-wrap:wrap}.star{color:#eab308;font-weight:800}
+    .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.tag{background:var(--s1);color:var(--n8);font-size:11px;font-weight:600;padding:3px 8px;border-radius:7px}
+    .elec-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+    .split-box{background:var(--s1);border:1px solid var(--s2);border-radius:12px;padding:10px 12px;font-size:12px;margin:8px 0}
+    .split-row{display:flex;justify-content:space-between;margin-bottom:4px;gap:8px}.split-row:last-child{margin-bottom:0;padding-top:5px;border-top:1px dashed #cbd5e1;font-weight:800}
+    .perf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.perf-item{background:var(--s1);border:1px solid var(--s2);border-radius:12px;padding:10px 6px;text-align:center}
+    .perf-num{font-size:16px;font-weight:900;color:var(--navy)}.perf-lbl{font-size:10.5px;color:var(--s6);font-weight:700;margin-top:2px}
+    .photo-picker{display:flex;align-items:center;gap:12px;background:var(--s1);padding:10px;border-radius:12px;border:1.5px dashed var(--s4);margin-bottom:11px}
+    .photo-prev{width:54px;height:54px;border-radius:14px;background:var(--navy);color:var(--y);display:grid;place-items:center;font-size:22px;overflow:hidden;flex-shrink:0}.photo-prev img{width:100%;height:100%;object-fit:cover}
+    .qr-box{background:#fff;border:2px solid var(--navy);border-radius:16px;padding:14px;text-align:center;margin-bottom:12px}
+    .qr-frame{display:inline-block;padding:10px;background:#fff;border:1px solid var(--s2);border-radius:12px;margin:8px 0}.qr-frame img{width:170px;height:170px;display:block}
+    .bank-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px}
+    .bank-app-btn{background:#fff;border:1.5px solid var(--s2);border-radius:12px;padding:9px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;font-weight:800;color:var(--navy);cursor:pointer;text-decoration:none}
+    .bank-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:13px}
+    .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.stat-box{background:#fff;border:1px solid var(--s2);border-radius:14px;padding:12px}
+    .stat-label{font-size:11px;color:var(--s6);font-weight:700}.stat-val{font-size:15px;font-weight:900;color:var(--navy);margin-top:3px}
+    .map-container-wrap{border-radius:18px;overflow:hidden;border:2px solid var(--navy);height:350px;background:#dbeafe;position:relative}#mapCanvas{width:100%;height:100%;z-index:1}
+    .map-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;font-weight:700;margin-top:8px;color:var(--navy)}
+    .map-hint{background:var(--navy);color:#fff;font-size:11.5px;padding:8px 12px;border-radius:10px;margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .form-group{margin-bottom:11px}.form-label{display:block;font-size:12px;font-weight:700;color:var(--navy);margin-bottom:5px}
+    .input,.select,.textarea{width:100%;padding:10px 12px;border-radius:11px;border:1.5px solid var(--s2);font-size:13.5px;font-family:inherit;background:#fff;color:var(--s8);outline:none}
+    .status-badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800}
+    .st-pending{background:#fef3c7;color:#b45309}.st-negotiating{background:#dbeafe;color:#1d4ed8}.st-accepted{background:#dcfce7;color:#15803d}.st-completed{background:var(--navy);color:var(--y)}.st-rejected{background:#fee2e2;color:#b91c1c}
+    .seg-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--s2);padding:4px;border-radius:12px;margin-bottom:12px}.seg-tabs.tri{grid-template-columns:repeat(3,1fr)}
+    .seg-tab{border:none;background:transparent;padding:8px 4px;border-radius:9px;font-size:12px;font-weight:700;color:var(--s6);cursor:pointer}.seg-tab.active{background:var(--navy);color:var(--y)}
+    .bottom-nav{position:fixed;bottom:0;width:100%;max-width:460px;background:var(--navy);border-top:2px solid var(--y);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px 8px;z-index:950}
+    .nav-item{background:none;border:none;color:#94a3b8;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;cursor:pointer;padding:4px 0;position:relative}
+    .nav-item.active{color:var(--y)}.nav-icon{font-size:18px;line-height:1}
+    .nav-badge{position:absolute;top:0;right:22%;background:var(--r);color:#fff;font-size:10px;font-weight:800;min-width:16px;height:16px;border-radius:999px;display:grid;place-items:center;padding:0 4px}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(6,16,31,.72);z-index:1200;display:none;justify-content:center;align-items:flex-end}.modal-backdrop.open{display:flex}
+    .modal-sheet{width:100%;max-width:460px;max-height:90vh;overflow-y:auto;background:#fff;border-top-left-radius:22px;border-top-right-radius:22px;padding:18px 16px 24px}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--s2)}
+    .modal-title{font-size:16px;font-weight:800;color:var(--navy)}.close-btn{width:32px;height:32px;border-radius:50%;border:none;background:var(--s1);font-size:18px;font-weight:700;cursor:pointer}
+    .chat-box{background:var(--s1);border-radius:14px;padding:10px;height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+    .msg{max-width:82%;padding:8px 11px;border-radius:13px;font-size:12.5px;line-height:1.4}
+    .msg.mine{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:3px}.msg.theirs{align-self:flex-start;background:#fff;color:var(--s8);border:1px solid var(--s2);border-bottom-left-radius:3px}
+    .msg.system{align-self:center;background:var(--ys);color:#854d0e;font-size:11.5px;font-weight:700;text-align:center;border:1px solid #fde047}
+    .msg-time{font-size:10px;opacity:.7;margin-top:3px;display:block}.negotiate-bar{background:var(--ys);border:1px solid #fde047;border-radius:12px;padding:10px;margin-bottom:10px}
+    .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--navy);color:var(--y);border:1.5px solid var(--y);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;z-index:2000;opacity:0;pointer-events:none;transition:.25s;max-width:90%;text-align:center}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .star-picker{display:flex;gap:8px;font-size:26px;margin:8px 0}.star-picker span{cursor:pointer;color:var(--s2)}.star-picker span.on{color:#eab308}
+    .link-btn{background:none;border:none;color:var(--navy);font-weight:800;text-decoration:underline;cursor:pointer;font-size:inherit}
+    .pay-req{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:8px 10px;border-radius:10px;font-size:11.5px;font-weight:700;margin-bottom:8px}
+    .elec-pin{background:var(--navy);color:var(--y);border:2.5px solid var(--y);border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px}
+    .brig-pin{background:var(--org);color:#fff;border:2.5px solid var(--y);border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+    .user-pin{background:#2563eb;border:3px solid #fff;border-radius:50%;width:22px;height:22px;box-shadow:0 0 0 6px rgba(37,99,235,.28)}
+    .fx-bolt{position:fixed;pointer-events:none;z-index:3000;transform:translate(-50%,-50%);animation:boltFlash .42s cubic-bezier(.16,1,.3,1) forwards}
+    @keyframes boltFlash{0%{opacity:1;transform:translate(-50%,-50%) scale(.45) rotate(-8deg);filter:drop-shadow(0 0 12px #ffd600)}35%{opacity:1;transform:translate(-50%,-55%) scale(1.15) rotate(6deg);filter:drop-shadow(0 0 18px #ffd600) drop-shadow(0 0 32px #fff)}100%{opacity:0;transform:translate(-50%,-72%) scale(1.25) rotate(4deg)}}
+    .fx-ring{position:fixed;pointer-events:none;z-index:2999;width:16px;height:16px;border-radius:50%;border:2.5px solid #ffd600;box-shadow:0 0 12px #ffd600;transform:translate(-50%,-50%);animation:ringZap .38s ease-out forwards}
+    @keyframes ringZap{0%{opacity:.95;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.2)}}
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="header-row">
+        <div class="brand"><div class="brand-logo">⚡</div><div><div class="brand-title">Цахилгаан Залуус</div><div class="brand-sub" id="headerRoleLabel">Холбогдож байна...</div></div></div>
+        <div class="header-actions"><button class="share-pill" title="Апп татах" onclick="installPwaApp()">📲</button><button class="share-pill" title="Линк хуваалцах" onclick="shareLink()">🔗</button><button id="adminHeaderBtn" class="admin-pill" style="display:none;" onclick="openAdminModal()">👑 Админ</button><button class="role-pill" onclick="switchTab('profile')"><span id="activeUserShort">Нэвтрэх</span></button></div>
+      </div>
+      <div class="gps-bar"><div class="gps-info" onclick="startLiveGPS(true)"><span id="gpsStatusDot">📡</span><span id="gpsAddressText">Шууд GPS хайж байна...</span></div><button class="gps-btn" onclick="centerOnMyGPS()">Миний цэг</button></div>
+    </header>
+
+    <main id="page-home" class="page active">
+      <div id="homeHeroGuest" class="hero-card"><span class="hero-badge">⚡ 24/7 ЦАХИЛГААН & БРИГАД</span><h2>«Цахилгаан Залуус»-т тавтай морил!</h2><p>Хэрэглэгч, Цахилгаанчин эсвэл Бригад болж бүртгүүлээд газрын зураг дээр бодит цагт холбогдоорой.</p><div style="display:flex;gap:8px;"><button class="btn btn-yellow" style="flex:1;" onclick="switchTab('profile')">🔐 Нэвтрэх / Бүртгүүлэх</button><button class="btn btn-outline" onclick="installPwaApp()">📲 Татах</button></div></div>
+      <div id="homeHeroCustomer" class="hero-card" style="display:none;"><span class="hero-badge">⚡ 24/7 ШУУРХАЙ ДУУДЛАГА</span><h2>Ойролцоох Цахилгаанчин эсвэл Бригад дууд!</h2><p>Жижиг засвар бол цахилгаанчин, том монтаж бол бригад дуудаарай. Төлбөрийг зөвхөн апп-аар хийнэ.</p><div style="display:flex;gap:8px;"><button class="btn btn-yellow" style="flex:1;" onclick="openRequestModal(null)">⚡ Дуудлага өгөх</button><button class="btn btn-outline" onclick="switchTab('map')">🗺️ Газрын зураг</button></div></div>
+      <div id="homeHeroProvider" class="hero-card" style="display:none;"><span class="hero-badge" id="providerHeroBadge">🛠️ САМБАР</span><h2 id="elecDashWelcome">Сайн байна уу!</h2><p id="elecDashStats"></p><div style="display:flex;gap:8px;"><button id="toggleAvailBtn" class="btn btn-yellow" style="flex:1;" onclick="toggleMyAvailability()">🟢 Одоо бэлэн</button><button class="btn btn-outline" onclick="switchTab('map')">🗺️ Захиалагч харах</button></div></div>
+      <div class="section-header"><div class="section-title">Цахилгаанчид & Бригадууд</div><span id="elecCountLabel" style="font-size:12px;color:#64748b;font-weight:700;"></span></div>
+      <div class="chip-row" id="filterChips"><button class="chip active" onclick="setFilter('all',this)">Бүгд</button><button class="chip" onclick="setFilter('electrician',this)">⚡ Цахилгаанчин</button><button class="chip" onclick="setFilter('brigade',this)">🏗️ Бригад</button><button class="chip" onclick="setFilter('available',this)">🟢 Бэлэн</button><button class="chip" onclick="setFilter('2km',this)">2 км</button><button class="chip" onclick="setFilter('5km',this)">5 км</button></div>
+      <div id="electricianList" style="margin-top:10px;"></div>
+    </main>
+
+    <main id="page-map" class="page">
+      <div class="section-header" style="margin-top:0;"><div class="section-title" id="mapEngineTitle">🗺️ Газрын зураг</div><button class="btn btn-navy btn-sm" onclick="centerOnMyGPS()">📍 Миний цэг</button></div>
+      <div class="map-container-wrap"><div id="mapCanvas"></div></div>
+      <div class="map-legend"><span>🔵 Та</span><span>⚡ Цахилгаанчин</span><span style="color:#ea580c;">🏗️ Бригад (Улбар шар)</span></div>
+      <div class="map-hint"><span>🟢 Дата & GPS асаалттай үед шууд шинэчлэгдэнэ</span><span id="mapNearbyCount" style="color:var(--y);font-weight:800;"></span></div>
+      <div class="section-header"><div class="section-title" id="mapListTitle">Ойролцоох байршлууд</div></div>
+      <div id="mapElectricianMiniList"></div>
+    </main>
+
+    <main id="page-jobs" class="page">
+      <div class="seg-tabs"><button id="segActiveBtn" class="seg-tab active" onclick="setJobTab('active')">Идэвхтэй захиалгууд</button><button id="segHistoryBtn" class="seg-tab" onclick="setJobTab('history')">Ажлын түүх & Үнэлгээ</button></div>
+      <div id="jobsList"></div>
+    </main>
+
+    <main id="page-profile" class="page">
+      <div id="loggedInProfileBox" style="display:none;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
+            <div style="display:flex;gap:10px;align-items:center;"><div id="myAvatarTop"></div><div><div style="font-size:17px;font-weight:800;color:var(--navy);" id="profileCardName"></div><div style="font-size:12px;color:var(--s6);" id="profileCardMeta"></div></div></div>
+            <button class="btn btn-red btn-sm" onclick="handleLogout()">Гарах</button>
+          </div>
+          <div id="myPerformanceBox"></div>
+          <form onsubmit="saveProfileDetails(event)" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--s2);">
+            <div style="font-size:13px;font-weight:800;color:var(--navy);margin-bottom:8px;">🖼️ Зураг & Мэдээлэл засах</div>
+            <div class="photo-picker"><div class="photo-prev" id="editAvatarPreview">📷</div><div style="flex:1;"><input type="file" accept="image/*" id="editAvatarInput" style="display:none;" onchange="pickPhoto(this,'editAvatarPreview',v=>editAvatarData=v)" /><button type="button" class="btn btn-navy btn-sm" onclick="document.getElementById('editAvatarInput').click()">📷 Зураг сонгох</button></div></div>
+            <div class="form-group"><label class="form-label">Танилцуулга (Bio)</label><textarea class="textarea" id="editBio" rows="2"></textarea></div>
+            <div id="editBrigadeFields" style="display:none;">
+              <div class="form-group"><label class="form-label">Бригадын ахлагч</label><input class="input" id="editLeader" /></div>
+              <div class="form-group"><label class="form-label">Гишүүдийн тоо (хүн)</label><input class="input" type="number" min="2" max="50" id="editTeamSize" /></div>
+              <div class="form-group"><label class="form-label">Багаж, хүчин чадал</label><input class="input" id="editEquipment" /></div>
+            </div>
+            <button type="submit" class="btn btn-yellow btn-sm btn-full">💾 Мэдээлэл хадгалах</button>
+          </form>
+        </div>
+
+        <div id="elecFinanceBox" class="card" style="display:none;">
+          <div class="section-title" style="margin-bottom:8px;">💰 Цалин (95%) ба 5% шимтгэл</div><div id="elecFinanceContent"></div>
+          <form onsubmit="saveMyBankAccount(event)" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--s2);">
+            <div style="font-size:13px;font-weight:800;color:var(--navy);margin-bottom:8px;">🏦 Цалин авах данс</div>
+            <div class="form-group"><label class="form-label">Банк</label><select class="select" id="myBankName"><option>Хаан Банк</option><option>Голомт Банк</option><option>ХХБ (TDB)</option><option>Хас Банк</option><option>Төрийн Банк</option><option>М Банк</option></select></div>
+            <div class="form-group"><label class="form-label">Дансны дугаар *</label><input class="input" id="myBankAcc" required placeholder="50XXXXXXXX" /></div>
+            <div class="form-group"><label class="form-label">Данс эзэмшигч *</label><input class="input" id="myBankHolder" required placeholder="Овог Нэр" /></div>
+            <button type="submit" class="btn btn-navy btn-sm btn-full">💾 Данс хадгалах</button>
+          </form>
+        </div>
+
+        <div id="myComplaintsBox" class="card" style="display:none;"></div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <button class="btn btn-navy btn-sm" style="flex:1;" onclick="shareLink()">🔗 Апп шэйр</button>
+          <button id="shareMyProfBtn" class="btn btn-yellow btn-sm" style="flex:1;display:none;" onclick="shareLink(appState.profile?.id)">🔗 Миний линк</button>
+          <button class="btn btn-outline btn-sm" onclick="installPwaApp()">📲 Татах</button>
+        </div>
+        <button class="btn btn-outline btn-full" onclick="centerOnMyGPS()">📍 Шууд GPS шалгах</button>
+      </div>
+
+      <div id="authFormsBox" class="card">
+        <div class="seg-tabs"><button id="authLoginTab" class="seg-tab active" onclick="setAuthMode('login')">🔑 Нэвтрэх</button><button id="authRegTab" class="seg-tab" onclick="setAuthMode('register')">📝 Шинэ бүртгэл</button></div>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group"><label class="form-label">Утасны дугаар *</label><input class="input" id="loginPhone" type="tel" required placeholder="89444640" /></div>
+          <div class="form-group"><label class="form-label">ПИН код (4+ тэмдэгт) *</label><input class="input" id="loginPassword" type="password" required minlength="4" placeholder="••••" /></div>
+          <button type="submit" id="loginSubmitBtn" class="btn btn-yellow btn-full">🔑 Нэвтрэх</button>
+        </form>
+        <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+          <div class="seg-tabs tri"><button type="button" id="regCustTab" class="seg-tab active" onclick="setRegRole('customer')">👤 Хэрэглэгч</button><button type="button" id="regElecTab" class="seg-tab" onclick="setRegRole('electrician')">⚡ Цахилгаанчин</button><button type="button" id="regBrigTab" class="seg-tab" onclick="setRegRole('brigade')">🏗️ Бригад</button></div>
+          <div class="photo-picker"><div class="photo-prev" id="regAvatarPreview">📷</div><div style="flex:1;"><input type="file" accept="image/*" id="regAvatarInput" style="display:none;" onchange="pickPhoto(this,'regAvatarPreview',v=>regAvatarData=v)" /><button type="button" class="btn btn-navy btn-sm" onclick="document.getElementById('regAvatarInput').click()">📷 Зураг оруулах</button><div style="font-size:11px;color:var(--s6);margin-top:3px;">Профайл / Бригад зураг</div></div></div>
+          <div class="form-group"><label class="form-label" id="regNameLabel">Овог, Нэр *</label><input class="input" id="regName" required placeholder="Жнь: Эрка" /></div>
+          <div class="form-group"><label class="form-label">Утасны дугаар *</label><input class="input" id="regPhone" type="tel" required placeholder="89444640" /></div>
+          <div class="form-group"><label class="form-label">ПИН код (4+ тэмдэгт) *</label><input class="input" id="regPassword" type="password" required minlength="4" placeholder="1234" /></div>
+          <div class="form-group"><label class="form-label">Дүүрэг / Хаяг *</label><input class="input" id="regDistrict" required placeholder="Баянзүрх" /></div>
+          <div class="form-group"><label class="form-label">Танилцуулга (Bio)</label><textarea class="textarea" id="regBio" rows="2" placeholder="Туршлага, онцлог, давуу тал..."></textarea></div>
+          <div id="brigadeRegFields" style="display:none;background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:10px;margin-bottom:11px;">
+            <div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:6px;">🏗️ Бригадын нэмэлт мэдээлэл</div>
+            <div class="form-group"><label class="form-label">Бригадын ахлагчийн нэр *</label><input class="input" id="regLeader" placeholder="Жнь: Б.Ганзориг" /></div>
+            <div class="form-group"><label class="form-label">Хэдэн хүний бүрэлдэхүүнтэй вэ?</label><input class="input" type="number" min="2" max="50" id="regTeamSize" value="4" /></div>
+            <div class="form-group" style="margin-bottom:0;"><label class="form-label">Тоног төхөөрөмж & Хүчин чадал</label><input class="input" id="regEquipment" value="Том барилгын монтаж, 380В дэд станц, 220/380В бүрэн тоноглол" /></div>
+          </div>
+          <div id="providerRegFields" style="display:none;">
+            <div class="form-group"><label class="form-label">Туршлага (жил)</label><input class="input" type="number" min="1" max="45" id="regExp" value="4" /></div>
+            <div class="form-group"><label class="form-label">Суурь хөлс / Үнэлгээ (₮)</label><input class="input" type="number" step="5000" id="regFee" value="40000" /></div>
+            <div class="form-group"><label class="form-label">Мэргэшсэн чиглэл</label><input class="input" id="regSpecs" value="Орон сууцны монтаж, Щит угсралт, Разетка солилт" /></div>
+            <div style="background:var(--ys);border:1px solid #fde047;border-radius:12px;padding:10px;margin-bottom:11px;">
+              <div style="font-size:12px;font-weight:800;color:#854d0e;margin-bottom:6px;">🏦 Цалин авах данс (5% шимтгэл / 95% цалин)</div>
+              <div class="form-group"><label class="form-label">Банк</label><select class="select" id="regBankName"><option>Хаан Банк</option><option>Голомт Банк</option><option>ХХБ (TDB)</option><option>Хас Банк</option><option>Төрийн Банк</option><option>М Банк</option></select></div>
+              <div class="form-group"><label class="form-label">Дансны дугаар</label><input class="input" id="regBankAcc" placeholder="50XXXXXXXX" /></div>
+              <div class="form-group" style="margin-bottom:0;"><label class="form-label">Данс эзэмшигч</label><input class="input" id="regBankHolder" placeholder="Овог Нэр" /></div>
+            </div>
+          </div>
+          <button type="submit" id="regSubmitBtn" class="btn btn-yellow btn-full">✅ Бүртгүүлэх</button>
+        </form>
+      </div>
+      <div class="card" style="font-size:12px;color:var(--s6);margin-top:10px;">
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button class="btn btn-navy btn-sm" style="flex:1;" onclick="shareLink()">🔗 Линк шэйрлэх</button>
+          <button class="btn btn-yellow btn-sm" style="flex:1;" onclick="installPwaApp()">📲 Утсанд татах</button>
+        </div>
+        🗺️ <strong>Google Maps API Key (Заавал биш):</strong><button class="btn btn-outline btn-sm" style="margin-top:6px;width:100%;" onclick="openModal('configModal')">Google Maps Key нэмэх</button>
+      </div>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="nav-icon">🏠</span><span>Нүүр</span></button>
+      <button class="nav-item" data-tab="map" onclick="switchTab('map')"><span class="nav-icon">🗺️</span><span>Газрын зураг</span></button>
+      <button class="nav-item" data-tab="jobs" onclick="switchTab('jobs')"><span class="nav-icon">📋</span><span>Захиалгууд</span><span id="jobsNavBadge" class="nav-badge" style="display:none;">0</span></button>
+      <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="nav-icon">👤</span><span>Профайл</span></button>
+    </nav>
+  </div>
+
+  <div id="profileModal" class="modal-backdrop" onclick="closeBackdrop(event,'profileModal')"><div class="modal-sheet"><div class="modal-header"><div class="modal-title" id="profileModalTitle">Профайл</div><button class="close-btn" onclick="closeModal('profileModal')">×</button></div><div id="profileModalBody"></div></div></div>
+  <div id="requestModal" class="modal-backdrop" onclick="closeBackdrop(event,'requestModal')"><div class="modal-sheet"><div class="modal-header"><div class="modal-title">⚡ Дуудлага өгөх</div><button class="close-btn" onclick="closeModal('requestModal')">×</button></div><form onsubmit="submitServiceRequest(event)"><div class="form-group"><label class="form-label">Цахилгаанчин / Бригад</label><select class="select" id="reqElectricianId" required></select></div><div class="form-group"><label class="form-label">Төрөл</label><select class="select" id="reqCategory"><option>Автомат, щит гэмтэл</option><option>Разетка, унтраалга солих</option><option>Гэрэлтүүлэг, люстр суурилуулах</option><option>Бүрэн монтаж, утас татах</option><option>Том барилга / 380В обьект (Бригад)</option><option>Яаралтай гэмтэл (тог тасарсан)</option></select></div><div class="form-group"><label class="form-label">Яаралтай эсэх</label><select class="select" id="reqUrgency"><option value="Яаралтай (Одоо)">🔴 Яаралтай (Одоо)</option><option value="Өнөөдөр">🟡 Өнөөдөр</option><option value="Цаг товлох">🔵 Цаг товлох</option></select></div><div class="form-group"><label class="form-label">Тайлбар *</label><textarea class="textarea" id="reqDesc" rows="2" required></textarea></div><div class="form-group"><label class="form-label">Санал үнэ (₮) *</label><input class="input" type="number" id="reqPrice" step="5000" min="10000" value="40000" required /></div><button type="submit" id="reqSubmitBtn" class="btn btn-yellow btn-full">🚀 Илгээх</button></form></div></div>
+  <div id="cancelModal" class="modal-backdrop" onclick="closeBackdrop(event,'cancelModal')"><div class="modal-sheet"><div class="modal-header"><div class="modal-title">❌ Дуудлага цуцлах</div><button class="close-btn" onclick="closeModal('cancelModal')">×</button></div><form onsubmit="submitCancelJob(event)"><div style="font-size:12.5px;color:var(--s6);margin-bottom:10px;">Та энэ дуудлагыг цуцлахдаа итгэлтэй байна уу?</div><div class="form-group"><label class="form-label">Шалтгаан</label><select class="select" id="cancelReasonSelect"><option value="Асуудал өөрөөр шийдэгдсэн">Асуудал өөрөөр шийдэгдсэн</option><option value="Удаан хариу өгсөн">Удаан хариу өгсөн</option><option value="Үнэ тохиролцож чадаагүй">Үнэ тохиролцож чадаагүй</option><option value="Өөр хүн дуудсан">Өөр хүн дуудсан</option><option value="Бусад">Бусад</option></select></div><div class="form-group"><label class="form-label">Нэмэлт тайлбар (заавал биш)</label><input class="input" id="cancelReasonNote" placeholder="Товч тайлбар..." /></div><div style="display:flex;gap:8px;"><button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal('cancelModal')">Болих</button><button type="submit" id="cancelSubmitBtn" class="btn btn-red" style="flex:1;">❌ Цуцлах</button></div></form></div></div>
+  <div id="chatModal" class="modal-backdrop" onclick="closeBackdrop(event,'chatModal')"><div class="modal-sheet"><div class="modal-header"><div class="modal-title" id="chatModalTitle">💬 Чат</div><button class="close-btn" onclick="closeModal('chatModal')">×</button></div><div id="chatJobSummary" style="font-size:12px;color:var(--s6);margin-bottom:10px;"></div><div class="negotiate-bar" id="negotiateBar"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-size:12px;font-weight:800;color:#854d0e;">Санал: <span id="currentOfferText">0 ₮</span></span><button class="btn btn-green btn-sm" onclick="acceptCurrentPrice()">✅ Зөвшөөрөх</button></div><div style="display:flex;gap:6px;"><input id="counterPriceInput" type="number" step="5000" class="input" style="padding:7px 10px;font-size:12.5px;" placeholder="Шинэ үнэ (₮)" /><button class="btn btn-navy btn-sm" style="white-space:nowrap;" onclick="sendCounterOffer()">Санал болгох</button></div></div><div class="chat-box" id="chatMessagesBox"></div><form onsubmit="sendChatMessage(event)" style="display:flex;gap:8px;"><input id="chatInput" class="input" placeholder="Мессеж бичих..." required /><button type="submit" class="btn btn-yellow">Илгээх</button></form></div></div>
+  <div id="paymentModal" class="modal-backdrop" onclick="closeBackdrop(event,'paymentModal')"><div class="modal-sheet"><div class="modal-header"><div class="modal-title">💳 Зөвхөн апп-аар төлөх (QR / Банк)</div><button class="close-btn" onclick="closeModal('paymentModal')">×</button></div><div id="paymentModalBody"></div></div></div>
+  <div id="reviewModal" class="modal-backdrop" onclick="closeBackdrop(event,'reviewModal')"><div class="modal-sheet"><div class="modal-header"><div class="modal-title" id="reviewModalTitle">⭐ Үнэлгээ & Коммент</div><button class="close-btn" onclick="closeModal('reviewModal')">×</button></div><form onsubmit="submitReview(event)"><div class="form-group"><label class="form-label">Од</label><div class="star-picker" id="starPicker"><span class="on" onclick="pickStar(1)">★</span><span class="on" onclick="pickStar(2)">★</span><span class="on" onclick="pickStar(3)">★</span><span class="on" onclick="pickStar(4)">★</span><span class="on" onclick="pickStar(5)">★</span></div></div><div class="form-group"><label class="form-label">Сэтгэгдэл / Коммент *</label><textarea class="textarea" id="reviewText" rows="3" required placeholder="Харьцаа хандлага, төлбөр тооцоо, ажлын чанарын талаар..."></textarea></div><button type="submit" class="btn btn-yellow btn-full">Хадгалах</button></form></div></div>
+  <div id="complaintModal" class="modal-backdrop" onclick="closeBackdrop(event,'complaintModal')"><div class="modal-sheet"><div class="modal-header"><div class="modal-title">🚨 Гомдол гаргах</div><button class="close-btn" onclick="closeModal('complaintModal')">×</button></div><form onsubmit="submitComplaint(event)"><div id="compTargetLabel" style="font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:10px;"></div><div class="form-group"><label class="form-label">Гомдлын шалтгаан</label><select class="select" id="compReason"><option>Ажил дутуу / чанаргүй хийсэн</option><option>Цагтаа ирээгүй / Холбоо бариагүй</option><option>Төлбөрийн маргаан / Апп-аас гадуур нэхсэн</option><option>Зүй бус харьцаа</option><option>Худал дуудлага / Хаяг буруу</option><option>Бусад</option></select></div><div class="form-group"><label class="form-label">Дэлгэрэнгүй тайлбар *</label><textarea class="textarea" id="compDetails" rows="3" required placeholder="Юу болсныг тодорхой бичнэ үү..."></textarea></div><button type="submit" class="btn btn-red btn-full">🚨 Гомдол илгээх</button></form></div></div>
+  <div id="adminModal" class="modal-backdrop" onclick="closeBackdrop(event,'adminModal')"><div class="modal-sheet"><div class="modal-header"><div class="modal-title">👑 Админ: 5% Орлого, Цалин & Гомдол</div><button class="close-btn" onclick="closeModal('adminModal')">×</button></div><div id="adminModalBody"></div></div></div>
+  <div id="configModal" class="modal-backdrop" onclick="closeBackdrop(event,'configModal')"><div class="modal-sheet"><div class="modal-header"><div class="modal-title">⚙️ Google Maps тохиргоо</div><button class="close-btn" onclick="closeModal('configModal')">×</button></div><form onsubmit="saveApiConfig(event)"><div class="form-group"><label class="form-label">Google Maps API Key</label><input class="input" id="cfgGmap" placeholder="AIzaSy..." /></div><button type="submit" class="btn btn-yellow btn-full">💾 Хадгалах</button></form></div></div>
+
+  <script>
+    const SUPABASE_URL="https://krciuqaeatijpmbrelku.supabase.co", SUPABASE_KEY="sb_publishable_DFFL3FpLkDHV-ERoyTo-eg_zUrhCPi0", SESSION_KEY="tz_session_v2";
+    if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+    let deferredInstallPrompt=null;
+    window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstallPrompt=e;});
+    async function installPwaApp(){
+      if(deferredInstallPrompt){
+        deferredInstallPrompt.prompt();
+        const{outcome}=await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt=null;
+        if(outcome==="accepted")return showToast("✅ Апп утсанд суулаа!");
+        return;
+      }
+      const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent);
+      showToast(isIos?"📱 Safari доод Share (⬆️) -> 'Add to Home Screen' дарж татна уу.":"📱 Хөтчийн цэс (⋮) -> 'Install app / Add to Home screen' дарж татна уу.");
+    }
+
+    document.addEventListener("pointerdown",e=>{
+      const x=e.clientX,y=e.clientY,r=document.createElement("div"),b=document.createElement("div");
+      r.className="fx-ring";r.style.left=x+"px";r.style.top=y+"px";b.className="fx-bolt";b.style.left=x+"px";b.style.top=y+"px";
+      b.innerHTML=`<svg width="44" height="44" viewBox="0 0 48 48" style="transform:scaleX(${Math.random()>.5?1:-1})"><path d="M27 3 L12 25 H23 L19 45 L36 21 H25 Z" fill="#ffd600" stroke="#fffbe6" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12 L15 16 M39 14 L33 18 M10 34 L16 30 M38 35 L32 30" stroke="#ffd600" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+      document.body.append(r,b);setTimeout(()=>{r.remove();b.remove();},430);
+    });
+
+    const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    let liveChannel=null,currentFilter="all",currentJobTab="active",regRole="customer",activeChatJobId=null,activeReviewJobId=null,cancelTargetJobId=null,selectedStar=5,compState={jobId:null,targetId:null};
+    let regAvatarData="",editAvatarData=null,gMap=null,gMarkers=[],gInfoWin=null,gMapLoading=false,leafletMap=null,leafletLayer=null;
+    let gpsWatchId=null,gpsRetryTimer=null,liveGpsLocked=false,lastServerLoc={lat:null,lng:null,time:0};
+    const appState={session:null,profile:null,electricians:[],relatedUsers:{},jobs:[],messagesByJob:{},reviews:[],complaints:[],platformSettings:{bank_name:"Хаан Банк",account_number:"5779346403",account_holder:"Цахилгаан Залуус Админ",commission_rate:.05,static_qr_text:"",qpay_edge_url:""},userLocation:{lat:47.9188,lng:106.9176,label:"Улаанбаатар (GPS хайж байна...)"}};
+
+    const isProv=(r)=>r==="electrician"||r==="brigade";
+    const esc=(s="")=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const fmt=(n)=>Number(n||0).toLocaleString("mn-MN")+" ₮";
+    const normP=(r)=>String(r||"").replace(/\D/g,"");
+    const distKm=(a,b,c,d)=>6371*2*Math.atan2(Math.sqrt(Math.sin(((c-a)*Math.PI/180)/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(((d-b)*Math.PI/180)/2)**2),Math.sqrt(1-(Math.sin(((c-a)*Math.PI/180)/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(((d-b)*Math.PI/180)/2)**2)));
+    const fmtTime=(i)=>{if(!i)return"";const d=new Date(i);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");};
+    const navUrl=(lat,lng)=>`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    function showToast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("show");clearTimeout(window._tt);window._tt=setTimeout(()=>e.classList.remove("show"),3200);}
+    function copyText(t){navigator.clipboard?.writeText(t).then(()=>showToast("📋 Хууллаа: "+t),()=>showToast("Хуулах: "+t));}
+    function playSound(){try{const c=new(AudioContext||webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(880,c.currentTime);g.gain.setValueAtTime(.1,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.3);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.3);}catch{}}
+    function stInfo(s){return{pending:{label:"Хүлээгдэж буй",cls:"st-pending"},negotiating:{label:"Үнэ тохиролцож буй",cls:"st-negotiating"},accepted:{label:"Зөвшөөрсөн",cls:"st-accepted"},completed:{label:"Дууссан",cls:"st-completed"},rejected:{label:"Татгалзсан",cls:"st-rejected"},cancelled:{label:"Цуцалсан",cls:"st-rejected"}}[s]||{label:s,cls:"st-pending"};}
+    function makeQr(t){try{const q=qrcode(0,"M");q.addData(t);q.make();return q.createDataURL(6,2);}catch{return"";}}
+    const safeImg=(u)=>u&&(u.startsWith("data:image/")||u.startsWith("https://"))?u:"";
+    function avHtml(u,dot=""){const im=safeImg(u?.avatar_url),ini=esc((u?.full_name||"ЦЗ").slice(0,2).toUpperCase());return `<div class="avatar ${u?.role==="brigade"?"brig":""}">${im?`<img src="${im}" alt=""/>`:(u?.role==="brigade"?"🏗️":ini)}${dot}</div>`;}
+
+    async function shareLink(elecId=null){
+      let shareUrl=window.location.href,title="⚡ Цахилгаан Залуус",text="Ойролцоох цахилгаанчин, бригад дуудах апп:";
+      try{
+        const uObj=new URL(window.location.href);uObj.searchParams.delete("elec");
+        if(elecId){
+          uObj.searchParams.set("elec",elecId);
+          const u=appState.relatedUsers[elecId]||appState.electricians.find(x=>x.id===elecId);
+          if(u){title=`${u.role==="brigade"?"🏗️":"⚡"} ${u.full_name} — Цахилгаан Залуус`;text=`${u.full_name} (${u.district}) — шууд дуудах:`;}
+        }
+        shareUrl=uObj.toString();
+      }catch{}
+      if(navigator.share){try{await navigator.share({title,text,url:shareUrl});return;}catch(err){if(err?.name==="AbortError")return;}}
+      copyText(shareUrl);
+    }
+
+    function pickPhoto(inp,prevId,cb){const f=inp.files?.[0];if(!f)return;const r=new FileReader();r.onload=ev=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=160;c.height=160;const x=c.getContext("2d"),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,160,160);const u=c.toDataURL("image/jpeg",.72);document.getElementById(prevId).innerHTML=`<img src="${u}" alt=""/>`;cb(u);showToast("📷 Зураг бэлэн!");};im.src=ev.target.result;};r.readAsDataURL(f);}
+
+    async function initApp(){
+      try{const raw=localStorage.getItem(SESSION_KEY);if(raw)appState.session=JSON.parse(raw);}catch{}
+      document.getElementById("cfgGmap").value=localStorage.getItem("tz_gmap_key")||"";
+      await loadServer();
+      try{
+        const eid=new URLSearchParams(window.location.search).get("elec");
+        if(eid&&(appState.electricians.find(x=>x.id===eid)||appState.relatedUsers[eid]))openUserProfile(eid);
+      }catch{}
+      setupLiveSync();startLiveGPS(true);
+      document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){startLiveGPS(true);loadServer();}});
+      window.addEventListener("online",()=>{showToast("📶 Дата орлоо");if(liveGpsLocked)handleLiveCoords(appState.userLocation.lat,appState.userLocation.lng,appState.userLocation.label,true);startLiveGPS(true);loadServer();});
+      if(navigator.permissions?.query)navigator.permissions.query({name:"geolocation"}).then(p=>{p.onchange=()=>startLiveGPS(true);}).catch(()=>{});
+      setInterval(()=>{if(document.visibilityState==="visible")loadServer();},8000);
+    }
+    function saveApiConfig(e){e.preventDefault();localStorage.setItem("tz_gmap_key",document.getElementById("cfgGmap").value.trim());closeModal("configModal");location.reload();}
+
+    function setupLiveSync(){
+      if(liveChannel)sb.removeChannel(liveChannel);
+      liveChannel=sb.channel("tz-broadcast-live",{config:{broadcast:{self:false}}})
+        .on("broadcast",{event:"sync"},async({payload})=>{
+          if(payload?.type==="new_job"&&appState.profile?.id===payload.electricianId){playSound();showToast("⚡ Шинэ дуудлага ирлээ!");}
+          else if(payload?.type==="job_update"&&appState.profile?.id===payload.toUserId){playSound();showToast("📋 Захиалгын төлөв шинэчлэгдлээ!");}
+          else if(payload?.type==="new_msg"&&appState.profile?.id===payload.toUserId){playSound();if(activeChatJobId!==payload.jobId)showToast("💬 Шинэ мессеж!");}
+          else if(payload?.type==="complaint"&&appState.profile?.is_admin){playSound();showToast("🚨 Шинэ гомдол ирлээ!");}
+          await loadServer();
+        }).subscribe();
+    }
+    const notifyLive=(t,ex={})=>liveChannel?.send({type:"broadcast",event:"sync",payload:{type:t,...ex}});
+
+    function startLiveGPS(force=false){
+      if(!navigator.geolocation){document.getElementById("gpsStatusDot").textContent="⚠️";document.getElementById("gpsAddressText").textContent="GPS дэмжихгүй";return;}
+      if(gpsWatchId!==null&&!force)return;
+      if(gpsWatchId!==null){navigator.geolocation.clearWatch(gpsWatchId);gpsWatchId=null;}
+      document.getElementById("gpsStatusDot").textContent="📡";
+      gpsWatchId=navigator.geolocation.watchPosition(
+        async(pos)=>{clearTimeout(gpsRetryTimer);const was=liveGpsLocked;liveGpsLocked=true;const lat=pos.coords.latitude,lng=pos.coords.longitude,acc=Math.round(pos.coords.accuracy||0);document.getElementById("gpsStatusDot").textContent="🟢";await handleLiveCoords(lat,lng,`Шууд GPS (±${acc}м: ${lat.toFixed(4)}, ${lng.toFixed(4)})`,!was);if(!was){if(gMap)gMap.setCenter({lat,lng});if(leafletMap)leafletMap.setView([lat,lng],14);}},
+        (err)=>{document.getElementById("gpsStatusDot").textContent="🔴";if(gpsWatchId!==null){navigator.geolocation.clearWatch(gpsWatchId);gpsWatchId=null;}if(location.protocol!=="https:"&&location.hostname!=="localhost"){document.getElementById("gpsAddressText").textContent="⚠️ https:// линкээр нээнэ үү";return;}document.getElementById("gpsAddressText").textContent=err.code===1?"Location зөвшөөрлөө нээнэ үү":"Утасны Location асаана уу...";clearTimeout(gpsRetryTimer);gpsRetryTimer=setTimeout(()=>startLiveGPS(true),5000);},
+        {enableHighAccuracy:true,maximumAge:3000,timeout:10000}
+      );
+    }
+
+    async function handleLiveCoords(lat,lng,label,forceSync=false){
+      appState.userLocation={lat,lng,label};document.getElementById("gpsAddressText").textContent=label;renderElecLists();refreshActiveMap();
+      const now=Date.now(),mv=lastServerLoc.lat!==null?distKm(lastServerLoc.lat,lastServerLoc.lng,lat,lng):999,el=now-lastServerLoc.time;
+      if(appState.session&&appState.profile&&navigator.onLine&&(forceSync||lastServerLoc.lat===null||(mv>=.03&&el>=5000)||(mv>=.005&&el>=15000))){
+        lastServerLoc={lat,lng,time:now};appState.profile.lat=lat;appState.profile.lng=lng;
+        await sb.rpc("update_my_profile",{p_user_id:appState.session.id,p_token:appState.session.token,p_lat:lat,p_lng:lng,p_is_available:null,p_bank_name:null,p_bank_acc:null,p_bank_holder:null,p_bio:null,p_avatar_url:null,p_team_size:null,p_leader_name:null,p_equipment:null});
+      }
+    }
+    function centerOnMyGPS(){startLiveGPS(true);const l=appState.userLocation;if(gMap)gMap.setCenter({lat:l.lat,lng:l.lng});if(leafletMap)leafletMap.setView([l.lat,l.lng],14);if(liveGpsLocked){handleLiveCoords(l.lat,l.lng,l.label,true);showToast("📍 Байршил шинэчлэгдлээ");}else showToast("📡 Location шалгаж байна...");}
+
+    async function loadServer(){
+      const {data:boot}=await sb.rpc("get_public_bootstrap");
+      if(boot){if(boot.settings)appState.platformSettings=boot.settings;appState.electricians=boot.electricians||[];appState.reviews=boot.reviews||[];appState.electricians.forEach(e=>appState.relatedUsers[e.id]=e);}
+      if(appState.session?.id&&appState.session?.token){
+        const {data:dash}=await sb.rpc("get_my_dashboard",{p_user_id:appState.session.id,p_token:appState.session.token});
+        if(dash&&!dash.error&&dash.profile){appState.profile=dash.profile;appState.jobs=dash.jobs||[];appState.complaints=dash.complaints||[];(dash.users||[]).forEach(u=>appState.relatedUsers[u.id]=u);appState.messagesByJob={};(dash.messages||[]).forEach(m=>{(appState.messagesByJob[m.job_id]||=[]).push(m);});if(!liveGpsLocked)appState.userLocation={lat:dash.profile.lat,lng:dash.profile.lng,label:`${dash.profile.district} (${Number(dash.profile.lat).toFixed(4)}, ${Number(dash.profile.lng).toFixed(4)})`};}
+        else if(dash?.error==="unauthorized"){appState.session=null;appState.profile=null;localStorage.removeItem(SESSION_KEY);}
+      }else{appState.profile=null;appState.jobs=[];appState.complaints=[];appState.messagesByJob={};}
+      renderAll();if(activeChatJobId)renderChatModal();
+    }
+
+    function setAuthMode(m){document.getElementById("authLoginTab").classList.toggle("active",m==="login");document.getElementById("authRegTab").classList.toggle("active",m==="register");document.getElementById("loginForm").style.display=m==="login"?"block":"none";document.getElementById("registerForm").style.display=m==="register"?"block":"none";}
+    function setRegRole(r){regRole=r;document.getElementById("regCustTab").classList.toggle("active",r==="customer");document.getElementById("regElecTab").classList.toggle("active",r==="electrician");document.getElementById("regBrigTab").classList.toggle("active",r==="brigade");document.getElementById("providerRegFields").style.display=isProv(r)?"block":"none";document.getElementById("brigadeRegFields").style.display=r==="brigade"?"block":"none";document.getElementById("regNameLabel").textContent=r==="brigade"?"Бригадын нэр *":"Овог, Нэр *";document.getElementById("regName").placeholder=r==="brigade"?"Жнь: Алтан Гэрэл Бригад":"Жнь: Эрка";}
+
+    async function handleRegister(e){
+      e.preventDefault();const p=normP(document.getElementById("regPhone").value),pin=document.getElementById("regPassword").value;
+      if(p.length<8)return showToast("⚠️ 8 оронтой дугаар оруулна уу.");
+      const b=document.getElementById("regSubmitBtn");b.disabled=true;b.textContent="Бүртгэж байна...";const l=appState.userLocation;
+      const {data,error}=await sb.rpc("register_phone_user",{p_role:regRole,p_full_name:document.getElementById("regName").value.trim(),p_phone:p,p_pin:pin,p_district:document.getElementById("regDistrict").value.trim(),p_lat:l.lat,p_lng:l.lng,p_exp:isProv(regRole)?(Number(document.getElementById("regExp").value)||2):1,p_fee:isProv(regRole)?(Number(document.getElementById("regFee").value)||40000):40000,p_specs:isProv(regRole)?document.getElementById("regSpecs").value.split(",").map(s=>s.trim()).filter(Boolean):[],p_bio:document.getElementById("regBio").value.trim(),p_bank_name:isProv(regRole)?document.getElementById("regBankName").value:"",p_bank_acc:isProv(regRole)?document.getElementById("regBankAcc").value.trim():"",p_bank_holder:isProv(regRole)?(document.getElementById("regBankHolder").value.trim()||document.getElementById("regName").value.trim()):"",p_avatar_url:regAvatarData,p_team_size:regRole==="brigade"?(Number(document.getElementById("regTeamSize").value)||4):1,p_leader_name:regRole==="brigade"?document.getElementById("regLeader").value.trim():"",p_equipment:regRole==="brigade"?document.getElementById("regEquipment").value.trim():""});
+      b.disabled=false;b.textContent="✅ Бүртгүүлэх";
+      if(error)return showToast("❌ "+error.message);if(data?.error)return showToast("❌ "+data.error);
+      appState.session={id:data.user.id,token:data.user.session_token};localStorage.setItem(SESSION_KEY,JSON.stringify(appState.session));regAvatarData="";
+      await loadServer();notifyLive("user_update");switchTab("home");showToast("🎉 Амжилттай бүртгэгдлээ!");
+    }
+
+    async function handleLogin(e){
+      e.preventDefault();const p=normP(document.getElementById("loginPhone").value),pin=document.getElementById("loginPassword").value;
+      const b=document.getElementById("loginSubmitBtn");b.disabled=true;
+      const {data,error}=await sb.rpc("login_phone_user",{p_phone:p,p_pin:pin});b.disabled=false;
+      if(error)return showToast("❌ "+error.message);if(data?.error)return showToast("❌ "+data.error);
+      appState.session={id:data.user.id,token:data.user.session_token};localStorage.setItem(SESSION_KEY,JSON.stringify(appState.session));
+      await loadServer();switchTab("home");showToast("✅ Нэвтэрлээ!");
+    }
+
+    function handleLogout(){appState.session=null;appState.profile=null;appState.jobs=[];appState.complaints=[];editAvatarData=null;localStorage.removeItem(SESSION_KEY);renderAll();showToast("Гарлаа.");}
+    async function saveProfileDetails(e){e.preventDefault();if(!appState.session)return;const isB=appState.profile?.role==="brigade";await sb.rpc("update_my_profile",{p_user_id:appState.session.id,p_token:appState.session.token,p_lat:null,p_lng:null,p_is_available:null,p_bank_name:null,p_bank_acc:null,p_bank_holder:null,p_bio:document.getElementById("editBio").value.trim(),p_avatar_url:editAvatarData,p_team_size:isB?Number(document.getElementById("editTeamSize").value):null,p_leader_name:isB?document.getElementById("editLeader").value.trim():null,p_equipment:isB?document.getElementById("editEquipment").value.trim():null});editAvatarData=null;await loadServer();notifyLive("user_update");showToast("✅ Мэдээлэл хадгалагдлаа!");}
+    async function saveMyBankAccount(e){e.preventDefault();if(!appState.session)return;await sb.rpc("update_my_profile",{p_user_id:appState.session.id,p_token:appState.session.token,p_lat:null,p_lng:null,p_is_available:null,p_bank_name:document.getElementById("myBankName").value,p_bank_acc:document.getElementById("myBankAcc").value.trim(),p_bank_holder:document.getElementById("myBankHolder").value.trim(),p_bio:null,p_avatar_url:null,p_team_size:null,p_leader_name:null,p_equipment:null});await loadServer();showToast("✅ Данс хадгалагдлаа!");}
+
+    function initMapIfNeeded(){const g=localStorage.getItem("tz_gmap_key")||"",hasG=g.length>10;document.getElementById("mapEngineTitle").textContent=hasG?"🗺️ Google Maps":"🗺️ Газрын зураг (OSM)";if(hasG){if(window.google?.maps){renderGoogleMap();return;}if(!gMapLoading){gMapLoading=true;window.__gmapReady=()=>renderGoogleMap();const s=document.createElement("script");s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(g)}&callback=__gmapReady`;s.async=true;s.onerror=()=>renderLeafletMap();document.head.appendChild(s);}}else renderLeafletMap();}
+    function refreshActiveMap(){if(gMap)renderGoogleMap();else if(leafletMap)renderLeafletMarkers();}
+    function getMapPeers(){const p=appState.profile,l=appState.userLocation;if(p&&isProv(p.role)){const seen=new Set();return appState.jobs.filter(j=>j.electrician_id===p.id&&["pending","negotiating","accepted"].includes(j.status)).map(j=>{const c=appState.relatedUsers[j.customer_id];if(!c||seen.has(c.id))return null;seen.add(c.id);return{...c,lat:j.lat||c.lat,lng:j.lng||c.lng,jobCategory:j.category,distance:distKm(l.lat,l.lng,j.lat||c.lat,j.lng||c.lng)};}).filter(Boolean);}return getSortedElecs();}
+    function renderGoogleMap(){const el=document.getElementById("mapCanvas"),l=appState.userLocation;if(!gMap){gMap=new google.maps.Map(el,{center:{lat:l.lat,lng:l.lng},zoom:13,mapTypeControl:false,streetViewControl:false});gInfoWin=new google.maps.InfoWindow();gMap.addListener("click",ev=>{handleLiveCoords(ev.latLng.lat(),ev.latLng.lng(),`Сонгосон цэг (${ev.latLng.lat().toFixed(4)}, ${ev.latLng.lng().toFixed(4)})`,true);showToast("📍 Байршил шинэчлэгдлээ");});}gMarkers.forEach(m=>m.setMap(null));gMarkers=[];gMarkers.push(new google.maps.Marker({position:{lat:l.lat,lng:l.lng},map:gMap,icon:{path:google.maps.SymbolPath.CIRCLE,scale:9,fillColor:"#2563eb",fillOpacity:1,strokeColor:"#fff",strokeWeight:3}}));let near=0;getMapPeers().forEach(u=>{if(u.distance<=5)near++;const isB=u.role==="brigade",prov=isProv(u.role),st=getStats(u.id),mk=new google.maps.Marker({position:{lat:u.lat,lng:u.lng},map:gMap,label:{text:isB?"🏗️":(prov?"⚡":"👤"),fontSize:"14px"},icon:{path:isB?google.maps.SymbolPath.FORWARD_CLOSED_ARROW:google.maps.SymbolPath.CIRCLE,scale:isB?7:16,fillColor:isB?(u.is_available?"#ea580c":"#64748b"):(prov?(u.is_available?"#0a192f":"#64748b"):"#10b981"),fillOpacity:1,strokeColor:"#ffd600",strokeWeight:2.5}});mk.addListener("click",()=>{gInfoWin.setContent(`<div style="min-width:190px;font-family:sans-serif;"><b>${isB?"🏗️ ":"⚡ "}${esc(u.full_name)}</b><br>${isB?`<span style="color:#ea580c;font-weight:700;">Бригад • ${u.team_size||4} хүнтэй</span><br>`:""}📞 ${esc(u.phone)} • 📍 ${u.distance.toFixed(1)} км<br>${prov?`⭐ ${st.avg} (${st.count})`:`🛠️ ${esc(u.jobCategory||"")}`}<div style="display:flex;gap:5px;margin-top:8px;"><button onclick="openUserProfile('${u.id}')" style="flex:1;padding:6px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;font-weight:700;cursor:pointer;">Профайл</button>${prov?`<button onclick="openRequestModal('${u.id}')" style="flex:1;padding:6px;border:none;background:#ffd600;border-radius:6px;font-weight:800;cursor:pointer;">Дуудах</button>`:`<a href="${navUrl(u.lat,u.lng)}" target="_blank" style="flex:1;padding:6px;background:#0a192f;color:#ffd600;border-radius:6px;font-weight:800;text-align:center;text-decoration:none;">Зам</a>`}</div></div>`);gInfoWin.open(gMap,mk);});gMarkers.push(mk);});document.getElementById("mapNearbyCount").textContent=`5 км дотор: ${near}`;}
+    function renderLeafletMap(){if(leafletMap){setTimeout(()=>{leafletMap.invalidateSize();renderLeafletMarkers();},120);return;}const l=appState.userLocation;leafletMap=L.map("mapCanvas").setView([l.lat,l.lng],13);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OSM"}).addTo(leafletMap);leafletLayer=L.layerGroup().addTo(leafletMap);leafletMap.on("click",e=>{handleLiveCoords(e.latlng.lat,e.latlng.lng,`Сонгосон цэг (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`,true);showToast("📍 Байршил шинэчлэгдлээ");});renderLeafletMarkers();}
+    function renderLeafletMarkers(){if(!leafletMap||!leafletLayer)return;leafletLayer.clearLayers();const l=appState.userLocation;L.marker([l.lat,l.lng],{icon:L.divIcon({className:"",html:`<div class="user-pin"></div>`,iconSize:[22,22],iconAnchor:[11,11]})}).addTo(leafletLayer).bindPopup("<b>Таны байршил</b>");let near=0;getMapPeers().forEach(u=>{if(u.distance<=5)near++;const isB=u.role==="brigade",prov=isProv(u.role),cls=isB?"brig-pin":"elec-pin",ico=isB?"🏗️":(prov?"⚡":"👤");L.marker([u.lat,u.lng],{icon:L.divIcon({className:"",html:`<div class="${cls}" style="opacity:${prov&&!u.is_available?.55:1}">${ico}</div>`,iconSize:[36,36],iconAnchor:[18,18]})}).addTo(leafletLayer).bindPopup(`<b>${isB?"🏗️ ":"⚡ "}${esc(u.full_name)}</b><br>${isB?`<span style="color:#ea580c;font-weight:700;">Бригад • ${u.team_size||4} хүнтэй</span><br>`:""}📞 ${esc(u.phone)} • 📍 ${u.distance.toFixed(1)} км<br><div style="display:flex;gap:4px;margin-top:6px;"><button onclick="openUserProfile('${u.id}')" style="padding:4px 7px;border:1px solid #ccc;background:#fff;border-radius:6px;font-weight:700;cursor:pointer;">Профайл</button>${prov?`<button onclick="openRequestModal('${u.id}')" style="padding:4px 7px;background:#ffd600;border:none;border-radius:6px;font-weight:800;cursor:pointer;">Дуудах</button>`:""}</div>`);});document.getElementById("mapNearbyCount").textContent=`5 км дотор: ${near}`;}
+
+    function getStats(id){const r=appState.reviews.filter(x=>(x.target_id||x.electrician_id)===id);return r.length?{avg:(r.reduce((a,b)=>a+b.rating,0)/r.length).toFixed(1),count:r.length}:{avg:"Шинэ",count:0};}
+    function getSortedElecs(){const l=appState.userLocation;return appState.electricians.map(e=>({...e,distance:distKm(l.lat,l.lng,e.lat,e.lng)})).sort((a,b)=>a.distance-b.distance);}
+
+    function renderAll(){
+      const p=appState.profile,prov=p&&isProv(p.role);document.getElementById("gpsAddressText").textContent=appState.userLocation.label;
+      document.getElementById("homeHeroGuest").style.display=!p?"block":"none";
+      document.getElementById("homeHeroCustomer").style.display=p?.role==="customer"?"block":"none";
+      document.getElementById("homeHeroProvider").style.display=prov?"block":"none";
+      document.getElementById("loggedInProfileBox").style.display=p?"block":"none";
+      document.getElementById("authFormsBox").style.display=!p?"block":"none";
+      document.getElementById("adminHeaderBtn").style.display=p?.is_admin?"inline-block":"none";
+      if(!p){document.getElementById("activeUserShort").textContent="Нэвтрэх";document.getElementById("headerRoleLabel").textContent="Нэвтрээгүй байна";}
+      else{
+        document.getElementById("activeUserShort").textContent=p.full_name.split(" ")[0];
+        document.getElementById("headerRoleLabel").textContent=p.role==="brigade"?`🏗️ Бригад (${p.team_size||4} хүн)`:(p.role==="electrician"?"⚡ Цахилгаанчин":"👤 Хэрэглэгч");
+        document.getElementById("profileCardName").textContent=p.full_name;
+        document.getElementById("profileCardMeta").textContent=`${p.role==="brigade"?"🏗️ Бригад":(p.role==="electrician"?"⚡ Цахилгаанчин":"👤 Хэрэглэгч")} • 📞 ${p.phone} • ${p.district}`;
+        document.getElementById("myAvatarTop").innerHTML=avHtml(p);
+        document.getElementById("editBio").value=p.bio||"";
+        document.getElementById("shareMyProfBtn").style.display=prov?"inline-flex":"none";
+        document.getElementById("editBrigadeFields").style.display=p.role==="brigade"?"block":"none";
+        if(p.role==="brigade"){document.getElementById("editLeader").value=p.leader_name||"";document.getElementById("editTeamSize").value=p.team_size||4;document.getElementById("editEquipment").value=p.equipment||"";}
+        if(!editAvatarData){const im=safeImg(p.avatar_url);document.getElementById("editAvatarPreview").innerHTML=im?`<img src="${im}" alt=""/>`:"📷";}
+        renderMyPerformance(p.id);renderMyComplaints();
+        if(prov){const st=getStats(p.id),inc=appState.jobs.filter(j=>j.electrician_id===p.id&&["pending","negotiating"].includes(j.status)).length;document.getElementById("providerHeroBadge").textContent=p.role==="brigade"?`🏗️ БРИГАД (${p.team_size||4} ХҮН)`:"🛠️ ЦАХИЛГААНЧНЫ САМБАР";document.getElementById("elecDashWelcome").textContent=`Сайн байна уу, ${p.full_name}!`;document.getElementById("elecDashStats").textContent=`⭐ ${st.avg} үнэлгээ • ${inc} шинэ дуудлага`;const b=document.getElementById("toggleAvailBtn");b.textContent=p.is_available?"🟢 Одоо бэлэн":"⚪ Завгүй";b.className=p.is_available?"btn btn-yellow":"btn btn-outline";renderElecFinance();}
+        else document.getElementById("elecFinanceBox").style.display="none";
+      }
+      renderElecLists();renderJobs();updateBadge();refreshActiveMap();
+    }
+
+    function renderMyComplaints(){
+      const p=appState.profile,box=document.getElementById("myComplaintsBox");
+      if(!p){box.style.display="none";return;}
+      const mine=appState.complaints.filter(c=>c.reporter_id===p.id);
+      if(!mine.length){box.style.display="none";return;}
+      box.style.display="block";
+      box.innerHTML=`<div class="section-title" style="margin-bottom:8px;">🚨 Миний гаргасан гомдлууд</div>`+mine.map(c=>{const tg=appState.relatedUsers[c.target_id];return `<div style="border-top:1px solid var(--s2);padding:7px 0;font-size:12px;"><div style="display:flex;justify-content:space-between;"><b>${esc(tg?.full_name||"Хэрэглэгч")}</b><span class="status-badge ${c.status==="resolved"?"st-accepted":"st-pending"}">${c.status==="resolved"?"✅ Шийдвэрлэсэн":"⏳ Шалгаж буй"}</span></div><div style="color:var(--s6);margin-top:2px;">${esc(c.reason)}: ${esc(c.details)}</div>${c.admin_note?`<div style="color:#15803d;font-weight:700;margin-top:2px;">Админ хариу: ${esc(c.admin_note)}</div>`:""}</div>`;}).join("");
+    }
+
+    async function renderMyPerformance(uid){const{data:perf}=await sb.rpc("get_user_performance",{target_id:uid});if(!perf||perf.error)return;document.getElementById("myPerformanceBox").innerHTML=`<div class="perf-grid"><div class="perf-item"><div class="perf-num">${perf.completed_count}</div><div class="perf-lbl">Дууссан ажил</div></div><div class="perf-item"><div class="perf-num">${perf.completion_rate}%</div><div class="perf-lbl">Гүйцэтгэл</div></div><div class="perf-item"><div class="perf-num">★ ${perf.avg_rating||"Шинэ"}</div><div class="perf-lbl">${perf.review_count} үнэлгээ</div></div></div>`;}
+    function renderElecFinance(){const p=appState.profile,comp=appState.jobs.filter(j=>j.electrician_id===p.id&&j.status==="completed");document.getElementById("elecFinanceBox").style.display="block";if(p.bank_name)document.getElementById("myBankName").value=p.bank_name;document.getElementById("myBankAcc").value=p.bank_account||"";document.getElementById("myBankHolder").value=p.bank_holder||p.full_name||"";const g=comp.reduce((s,j)=>s+(j.agreed_price_mnt||0),0),f=comp.reduce((s,j)=>s+(j.platform_fee_mnt||0),0),n=comp.reduce((s,j)=>s+(j.electrician_net_mnt||0),0),paid=comp.filter(j=>j.payout_status==="paid").reduce((s,j)=>s+(j.electrician_net_mnt||0),0),pend=comp.filter(j=>j.payout_status!=="paid").reduce((s,j)=>s+(j.electrician_net_mnt||0),0);document.getElementById("elecFinanceContent").innerHTML=`<div class="split-box"><div class="split-row"><span>Нийт ажил (${comp.length}):</span><b>${fmt(g)}</b></div><div class="split-row"><span>Шимтгэл (5%):</span><span style="color:#b45309;">-${fmt(f)}</span></div><div class="split-row"><span>Нийт 95% цалин:</span><span style="color:#15803d;">${fmt(n)}</span></div><div class="split-row"><span>Дансанд орсон:</span><b style="color:#15803d;">${fmt(paid)}</b></div><div class="split-row"><span>Хүлээгдэж буй:</span><b style="color:#1d4ed8;">${fmt(pend)}</b></div></div>${!p.bank_account?`<div style="background:#fee2e2;color:#b91c1c;padding:9px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:6px;">⚠️ 95% цалингаа авахын тулд доор дансаа оруулна уу!</div>`:""}`;}
+
+    function renderElecLists(){let l=getSortedElecs();if(currentFilter==="electrician")l=l.filter(e=>e.role==="electrician");if(currentFilter==="brigade")l=l.filter(e=>e.role==="brigade");if(currentFilter==="available")l=l.filter(e=>e.is_available);if(currentFilter==="2km")l=l.filter(e=>e.distance<=2);if(currentFilter==="5km")l=l.filter(e=>e.distance<=5);document.getElementById("elecCountLabel").textContent=`${l.length} илэрц`;document.getElementById("electricianList").innerHTML=l.length?l.map(buildElecCard).join(""):`<div class="card empty-state">⚡ Энэ төрлөөр бүртгэгдсэн хүн алга байна.</div>`;const peers=getMapPeers().slice(0,4);document.getElementById("mapListTitle").textContent=isProv(appState.profile?.role)?"Идэвхтэй захиалагчид":"Ойролцоох Цахилгаанчин & Бригад";document.getElementById("mapElectricianMiniList").innerHTML=peers.length?peers.map(u=>isProv(u.role)?buildElecCard(u):`<div class="card"><div class="elec-name-row"><b>👤 ${esc(u.full_name)}</b><span class="dist-badge">📍 ${u.distance.toFixed(1)} км</span></div><div style="font-size:12px;color:#475569;margin:4px 0;">📞 ${esc(u.phone)} • 🛠️ ${esc(u.jobCategory||"")}</div><div class="elec-actions"><button class="btn btn-outline btn-sm" onclick="openUserProfile('${u.id}')">👤 Профайл</button><a class="btn btn-navy btn-sm" href="${navUrl(u.lat,u.lng)}" target="_blank">🧭 Зам харах</a></div></div>`).join(""):`<div class="card empty-state">Байршил алга байна.</div>`;}
+    function buildElecCard(el){const st=getStats(el.id),isB=el.role==="brigade";return `<div class="card ${isB?"brig":""}"><div class="elec-top">${avHtml(el,`<span class="status-dot ${el.is_available?"":"busy"}"></span>`)}<div class="elec-meta"><div class="elec-name-row"><div class="elec-name">${esc(el.full_name)}</div><span class="dist-badge">📍 ${el.distance.toFixed(1)} км</span></div>${isB?`<span class="brig-badge">🏗️ БРИГАД • ${el.team_size||4} хүнтэй${el.leader_name?` • Ахлагч: ${esc(el.leader_name)}`:""}</span>`:""}<div class="rating-row"><span class="star">★ ${st.avg}</span><span>(${st.count})</span><span>• ${el.experience_years} жил</span></div><div style="font-size:12px;color:#475569;">📞 ${esc(el.phone)} • <b>${fmt(el.base_fee_mnt)}</b></div></div></div>${isB&&el.equipment?`<div style="font-size:11.5px;color:#9a3412;margin-top:6px;">🔧 ${esc(el.equipment)}</div>`:""}${el.bio?`<p style="font-size:12px;color:var(--s6);margin-top:5px;">${esc(el.bio)}</p>`:""}<div class="tags">${(el.specialties||[]).map(s=>`<span class="tag">${esc(s)}</span>`).join("")}</div><div class="elec-actions"><button class="btn btn-outline btn-sm" onclick="openUserProfile('${el.id}')">👤 Профайл & Ажил</button><button class="btn btn-yellow btn-sm" onclick="openRequestModal('${el.id}')">⚡ Дуудах</button></div></div>`;}
+
+    function renderJobs(){
+      const p=appState.profile,box=document.getElementById("jobsList");if(!p){box.innerHTML=`<div class="card empty-state">Нэвтэрнэ үү.</div>`;return;}
+      const prov=isProv(p.role),flt=appState.jobs.filter(j=>(prov?j.electrician_id===p.id:j.customer_id===p.id)&&(currentJobTab==="active"?["pending","negotiating","accepted"].includes(j.status):["completed","rejected","cancelled"].includes(j.status)));
+      if(!flt.length){box.innerHTML=`<div class="card empty-state">Захиалга алга байна.</div>`;return;}
+      box.innerHTML=flt.map(j=>{
+        const st=stInfo(j.status),otherId=prov?j.customer_id:j.electrician_id,other=appState.relatedUsers[otherId],tot=j.agreed_price_mnt||j.proposed_price_mnt,unpaid=j.payment_status==="unpaid";
+        let pay="",btns="",warn="";
+        if(j.status==="accepted"||j.status==="completed"){const pt=j.payout_status==="paid"?"💸 95% Цалин орсон":(j.payment_status==="settled"?"✅ Баталгаажсан":(j.payment_status==="customer_paid_to_platform"?"✅ Апп-аар төлөгдсөн":"⏳ Апп төлбөр хүлээгдэж буй"));pay=`<div class="split-box"><div class="split-row"><span>Нийт:</span><b>${fmt(tot)}</b></div><div class="split-row"><span>Шимтгэл (5%):</span><span>-${fmt(j.platform_fee_mnt)}</span></div><div class="split-row"><span>Цалин (95%):</span><b style="color:#15803d;">${fmt(j.electrician_net_mnt)}</b></div><div class="split-row"><span>Төлөв:</span><span>${pt}</span></div></div>`;}
+        if(j.status==="accepted"&&unpaid)warn=`<div class="pay-req">🔒 Төлбөр тооцоог ЗӨВХӨН апп-аар (QR/Данс) төлсний дараа ажил дуусна!</div>`;
+        if(prov){
+          if(j.status==="pending"||j.status==="negotiating")btns=`<button class="btn btn-green btn-sm" onclick="jobAction('${j.id}','accept')">✅ Зөвшөөрөх</button><button class="btn btn-navy btn-sm" onclick="openChatModal('${j.id}')">💬 Үнэ/Чат</button><button class="btn btn-red btn-sm" onclick="jobAction('${j.id}','reject')">❌ Татгалзах</button>`;
+          else if(j.status==="accepted")btns=`<button class="btn btn-navy btn-sm" onclick="openChatModal('${j.id}')">💬 Чат</button><a class="btn btn-outline btn-sm" href="${navUrl(j.lat,j.lng)}" target="_blank">🧭 Зам</a>${!unpaid?`<button class="btn btn-yellow btn-sm" onclick="jobAction('${j.id}','complete')">🏁 Дууссан</button>`:`<button class="btn btn-red btn-sm" onclick="openCancelModal('${j.id}')">❌ Цуцлах</button>`}`;
+          else if(j.status==="completed")btns=`${!j.provider_reviewed?`<button class="btn btn-yellow btn-sm" onclick="openReviewModal('${j.id}')">⭐ Үйлчлүүлэгчид коммент</button>`:`<span style="font-size:12px;color:#15803d;font-weight:700;">✅ Коммент бичсэн</span>`}`;
+        }else{
+          if(j.status==="pending"||j.status==="negotiating")btns=`<button class="btn btn-navy btn-sm" onclick="openChatModal('${j.id}')">💬 Чат & Үнэ</button><button class="btn btn-red btn-sm" onclick="openCancelModal('${j.id}')">❌ Цуцлах</button>`;
+          else if(j.status==="accepted")btns=`<button class="btn btn-navy btn-sm" onclick="openChatModal('${j.id}')">💬 Чат</button>${unpaid?`<button class="btn btn-green btn-sm" onclick="openPaymentModal('${j.id}')">💳 Апп-аар төлөх</button><button class="btn btn-red btn-sm" onclick="openCancelModal('${j.id}')">❌ Цуцлах</button>`:`<button class="btn btn-yellow btn-sm" onclick="jobAction('${j.id}','complete')">🏁 Дууссан</button>`}`;
+          else if(j.status==="completed")btns=`${unpaid?`<button class="btn btn-green btn-sm" onclick="openPaymentModal('${j.id}')">💳 Апп-аар төлөх</button>`:""}${!j.reviewed?`<button class="btn btn-yellow btn-sm" onclick="openReviewModal('${j.id}')">⭐ Үнэлэх</button>`:`<span style="font-size:12px;color:#15803d;font-weight:700;">✅ Үнэлсэн</span>`}`;
+        }
+        btns+=` <button class="btn btn-red btn-sm" onclick="openComplaintModal('${j.id}','${otherId}')">🚨 Гомдол</button>`;
+        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b style="color:var(--navy);font-size:14px;">${esc(j.category)}</b><span class="status-badge ${st.cls}">${st.label}</span></div><div style="font-size:12px;color:var(--s6);margin-bottom:6px;">${prov?"👤":(other?.role==="brigade"?"🏗️":"⚡")} <button class="link-btn" onclick="openUserProfile('${otherId}')">${esc(other?.full_name||"Хэрэглэгч")}</button> • 📞 ${esc(other?.phone||"-")}</div><p style="font-size:12.5px;background:var(--s1);padding:8px 10px;border-radius:9px;">${esc(j.description)}</p>${pay}${warn}<div style="display:flex;justify-content:space-between;font-size:12px;margin:8px 0;"><b>💰 ${fmt(tot)}</b><span style="color:#64748b;">🕒 ${fmtTime(j.created_at)}</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;">${btns}</div></div>`;
+      }).join("");
+    }
+
+    async function openUserProfile(uid){
+      const u=appState.relatedUsers[uid]||appState.electricians.find(x=>x.id===uid);if(!u)return;
+      const isB=u.role==="brigade",prov=isProv(u.role),dist=distKm(appState.userLocation.lat,appState.userLocation.lng,u.lat,u.lng);
+      document.getElementById("profileModalTitle").textContent=isB?"🏗️ Бригадын профайл":(prov?"⚡ Цахилгаанчны профайл":"👤 Захиалагчийн профайл");
+      document.getElementById("profileModalBody").innerHTML=`<div class="empty-state">⏳ Ачаалж байна...</div>`;openModal("profileModal");
+      const{data:perf}=await sb.rpc("get_user_performance",{target_id:uid});
+      const pf=perf&&!perf.error?perf:{completed_count:0,completion_rate:100,avg_rating:0,review_count:0,recent_jobs:[]};
+      const revs=appState.reviews.filter(r=>(r.target_id||r.electrician_id)===u.id);
+      const rHtml=(pf.recent_jobs||[]).length?pf.recent_jobs.map(rj=>`<div style="border-top:1px solid var(--s2);padding:7px 0;font-size:12.5px;display:flex;justify-content:space-between;"><span>✅ <b>${esc(rj.category)}</b> (${rj.job_date})</span><b>${fmt(rj.price_mnt)}</b></div>`).join(""):`<div style="font-size:12px;color:#64748b;">Дууссан ажил байхгүй.</div>`;
+      const canReport=appState.profile&&appState.profile.id!==u.id;
+      document.getElementById("profileModalBody").innerHTML=`<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px;">${avHtml(u)}<div><b style="font-size:17px;">${esc(u.full_name)}</b><div style="font-size:12.5px;color:#475569;">📍 ${esc(u.district)} (${dist.toFixed(1)} км)</div>${isB?`<span class="brig-badge">🏗️ БРИГАД • ${u.team_size||4} хүний бүрэлдэхүүн</span>`:""}${prov?`<div style="font-size:12px;color:#15803d;font-weight:700;margin-top:2px;">${u.is_available?"🟢 Бэлэн":"⚪ Завгүй"} • ${u.experience_years} жил</div>`:""}</div></div><div class="split-box"><div class="split-row"><span>📞 Утас:</span><b>${esc(u.phone)}</b></div>${isB&&u.leader_name?`<div class="split-row"><span>👷 Ахлагч:</span><b>${esc(u.leader_name)}</b></div>`:""}${isB&&u.equipment?`<div class="split-row"><span>🔧 Тоноглол:</span><span>${esc(u.equipment)}</span></div>`:""}${prov?`<div class="split-row"><span>💵 Суурь хөлс:</span><b>${fmt(u.base_fee_mnt)}</b></div>`:""}</div><div class="perf-grid"><div class="perf-item"><div class="perf-num">${pf.completed_count}</div><div class="perf-lbl">Хийсэн ажил</div></div><div class="perf-item"><div class="perf-num">${pf.completion_rate}%</div><div class="perf-lbl">Гүйцэтгэл</div></div><div class="perf-item"><div class="perf-num">★ ${pf.avg_rating||"Шинэ"}</div><div class="perf-lbl">${pf.review_count} үнэлгээ</div></div></div>${u.bio?`<p style="font-size:12.5px;background:var(--s1);padding:10px;border-radius:10px;margin-bottom:10px;">${esc(u.bio)}</p>`:""}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;"><a class="btn btn-green btn-sm" href="tel:${esc(u.phone)}">📞 Залгах</a><a class="btn btn-navy btn-sm" href="${navUrl(u.lat,u.lng)}" target="_blank">🧭 Зам харах</a></div><div style="display:flex;gap:8px;margin-bottom:8px;">${prov?`<button class="btn btn-yellow btn-sm" style="flex:1;" onclick="closeModal('profileModal');openRequestModal('${u.id}')">⚡ Дуудах</button>`:""}<button class="btn btn-outline btn-sm" style="flex:1;" onclick="shareLink('${u.id}')">🔗 Линк хуваалцах</button></div>${canReport?`<button class="btn btn-red btn-sm btn-full" onclick="closeModal('profileModal');openComplaintModal(null,'${u.id}')">🚨 Энэ хүний талаар гомдол гаргах</button>`:""}<div class="section-header"><div class="section-title">🛠️ Хийсэн ажлын түүх</div></div>${rHtml}<div class="section-header"><div class="section-title">⭐ Үнэлгээ & Комментууд</div></div>${revs.length?revs.map(r=>`<div style="border-top:1px solid var(--s2);padding:7px 0;font-size:12.5px;"><div style="display:flex;justify-content:space-between;"><b>${esc(r.reviewer_name||"Хэрэглэгч")}</b><span class="star">${"★".repeat(r.rating)}</span></div><div style="color:var(--s6);margin-top:2px;">${esc(r.comment)}</div></div>`).join(""):`<div style="font-size:12px;color:#64748b;">Одоогоор коммент байхгүй.</div>`}`;
+    }
+
+    function updateBadge(){const p=appState.profile,b=document.getElementById("jobsNavBadge");if(!p){b.style.display="none";return;}const prov=isProv(p.role),c=appState.jobs.filter(j=>(prov?j.electrician_id===p.id:j.customer_id===p.id)&&["pending","negotiating","accepted"].includes(j.status)).length;b.style.display=c>0?"grid":"none";b.textContent=c;}
+    function switchTab(t){document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));document.getElementById("page-"+t).classList.add("active");document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));if(t==="map")initMapIfNeeded();}
+    function setFilter(f,b){currentFilter=f;document.querySelectorAll("#filterChips .chip").forEach(c=>c.classList.remove("active"));b.classList.add("active");renderElecLists();}
+    function setJobTab(t){currentJobTab=t;document.getElementById("segActiveBtn").classList.toggle("active",t==="active");document.getElementById("segHistoryBtn").classList.toggle("active",t==="history");renderJobs();}
+    function openModal(id){document.getElementById(id).classList.add("open");}
+    function closeModal(id){document.getElementById(id).classList.remove("open");}
+    function closeBackdrop(e,id){if(e.target.id===id)closeModal(id);}
+
+    function openRequestModal(preId){if(!appState.profile){showToast("⚠️ Нэвтэрнэ үү.");return switchTab("profile");}if(isProv(appState.profile.role))return showToast("⚠️ Зөвхөн хэрэглэгч дуудлага өгнө.");const elecs=getSortedElecs();if(!elecs.length)return showToast("⚠️ Бүртгэлтэй цахилгаанчин/бригад алга.");const sel=document.getElementById("reqElectricianId");sel.innerHTML=elecs.map(e=>`<option value="${e.id}" ${e.id===preId?"selected":""}>${e.role==="brigade"?"🏗️ ":"⚡ "}${esc(e.full_name)} (${e.distance.toFixed(1)} км • ${fmt(e.base_fee_mnt)})</option>`).join("");document.getElementById("reqPrice").value=(elecs.find(e=>e.id===sel.value)||elecs[0]).base_fee_mnt||40000;openModal("requestModal");}
+    async function submitServiceRequest(e){e.preventDefault();if(!appState.session)return;const b=document.getElementById("reqSubmitBtn");b.disabled=true;const elecId=document.getElementById("reqElectricianId").value,cat=document.getElementById("reqCategory").value,urg=document.getElementById("reqUrgency").value,desc=document.getElementById("reqDesc").value.trim(),price=Number(document.getElementById("reqPrice").value);const{data,error}=await sb.rpc("create_job_rpc",{p_user_id:appState.session.id,p_token:appState.session.token,p_elec_id:elecId,p_category:cat,p_urgency:urg,p_desc:desc,p_price:price,p_lat:appState.userLocation.lat,p_lng:appState.userLocation.lng,p_loc_label:appState.userLocation.label});b.disabled=false;if(error||data?.error)return showToast("❌ "+(error?.message||data?.error));document.getElementById("reqDesc").value="";closeModal("requestModal");await loadServer();notifyLive("new_job",{electricianId:elecId});setJobTab("active");switchTab("jobs");showToast("🚀 Дуудлага илгээгдлээ!");}
+    async function toggleMyAvailability(){const p=appState.profile;if(!p||!appState.session)return;await sb.rpc("update_my_profile",{p_user_id:appState.session.id,p_token:appState.session.token,p_lat:null,p_lng:null,p_is_available:!p.is_available,p_bank_name:null,p_bank_acc:null,p_bank_holder:null,p_bio:null,p_avatar_url:null,p_team_size:null,p_leader_name:null,p_equipment:null});await loadServer();notifyLive("user_update");}
+    async function jobAction(jobId,action,price=null){if(!appState.session)return;const j=appState.jobs.find(x=>x.id===jobId),toId=j?(j.customer_id===appState.session.id?j.electrician_id:j.customer_id):null;const{data,error}=await sb.rpc("job_action_rpc",{p_user_id:appState.session.id,p_token:appState.session.token,p_job_id:jobId,p_action:action,p_price:price});if(error||data?.error)return showToast(data?.error||error?.message);await loadServer();notifyLive("job_update",{jobId,toUserId:toId});if(action==="accept")showToast("✅ Зөвшөөрлөө!");if(action==="complete")showToast("🏁 Дууслаа!");if(action==="accept_price")showToast("✅ Баталгаажлаа!");if(action==="admin_payout"){openAdminModal();showToast("💸 Цалин олголт баталгаажлаа!");}}
+
+    function openCancelModal(jobId){cancelTargetJobId=jobId;document.getElementById("cancelReasonNote").value="";openModal("cancelModal");}
+    async function submitCancelJob(e){
+      e.preventDefault();if(!appState.session||!cancelTargetJobId)return;
+      const btn=document.getElementById("cancelSubmitBtn");btn.disabled=true;
+      const reason=document.getElementById("cancelReasonSelect").value,note=document.getElementById("cancelReasonNote").value.trim();
+      const msg=`🚫 Дуудлага цуцлагдлаа. Шалтгаан: ${reason}${note?" ("+note+")":""}`;
+      const j=appState.jobs.find(x=>x.id===cancelTargetJobId),toId=j?(j.customer_id===appState.session.id?j.electrician_id:j.customer_id):null;
+      const{data,error}=await sb.rpc("job_action_rpc",{p_user_id:appState.session.id,p_token:appState.session.token,p_job_id:cancelTargetJobId,p_action:"cancel",p_price:null});
+      btn.disabled=false;
+      if(error||data?.error)return showToast("❌ "+(data?.error||error?.message||"Цуцлах боломжгүй байна"));
+      try{await sb.rpc("send_message_rpc",{p_user_id:appState.session.id,p_token:appState.session.token,p_job_id:cancelTargetJobId,p_message:msg});}catch{}
+      closeModal("cancelModal");await loadServer();notifyLive("job_update",{jobId:cancelTargetJobId,toUserId:toId});showToast("🚫 Дуудлага цуцлагдлаа.");
+    }
+
+    function openChatModal(id){activeChatJobId=id;renderChatModal();openModal("chatModal");}
+    function renderChatModal(){const j=appState.jobs.find(x=>x.id===activeChatJobId),p=appState.profile;if(!j||!p)return;const other=isProv(p.role)?appState.relatedUsers[j.customer_id]:appState.relatedUsers[j.electrician_id];document.getElementById("chatModalTitle").textContent="💬 "+(other?.full_name||"Чат");document.getElementById("chatJobSummary").textContent=`${j.category} • ${stInfo(j.status).label}`;document.getElementById("currentOfferText").textContent=fmt(j.agreed_price_mnt||j.proposed_price_mnt);document.getElementById("negotiateBar").style.display=(j.status==="pending"||j.status==="negotiating")?"block":"none";const msgs=appState.messagesByJob[j.id]||[],box=document.getElementById("chatMessagesBox");box.innerHTML=msgs.map(m=>`<div class="msg ${!m.sender_id?"system":(m.sender_id===p.id?"mine":"theirs")}">${esc(m.message)}<span class="msg-time">${fmtTime(m.created_at)}</span></div>`).join("");box.scrollTop=box.scrollHeight;}
+    async function sendChatMessage(e){e.preventDefault();const inp=document.getElementById("chatInput"),t=inp.value.trim();if(!t||!appState.session)return;inp.value="";const j=appState.jobs.find(x=>x.id===activeChatJobId),toId=j?(j.customer_id===appState.session.id?j.electrician_id:j.customer_id):null;await sb.rpc("send_message_rpc",{p_user_id:appState.session.id,p_token:appState.session.token,p_job_id:activeChatJobId,p_message:t});await loadServer();notifyLive("new_msg",{jobId:activeChatJobId,toUserId:toId});}
+    async function sendCounterOffer(){const v=Number(document.getElementById("counterPriceInput").value);if(!v||v<5000)return showToast("5,000₮+ оруулна уу");document.getElementById("counterPriceInput").value="";await jobAction(activeChatJobId,"counter",v);}
+    async function acceptCurrentPrice(){await jobAction(activeChatJobId,"accept_price");}
+
+    const BANKS=[{name:"Хаан Банк",short:"ХААН",color:"#006b3f"},{name:"ХасБанк",short:"ХАС",color:"#f97316"},{name:"Голомт",short:"ГБ",color:"#1d4ed8"},{name:"ХХБ (TDB)",short:"ХХБ",color:"#0284c7"},{name:"QPay",short:"QPay",color:"#0a192f"},{name:"SocialPay",short:"SP",color:"#7c3aed"}];
+    async function openPaymentModal(jobId){const j=appState.jobs.find(x=>x.id===jobId),s=appState.platformSettings;if(!j)return;const tot=j.agreed_price_mnt||j.proposed_price_mnt,ref=j.id.slice(0,8).toUpperCase(),body=document.getElementById("paymentModalBody");body.innerHTML=`<div class="empty-state">⏳ QR бэлдэж байна...</div>`;openModal("paymentModal");let qrSrc="",qpayUrls=[];if(s.qpay_edge_url&&s.qpay_edge_url.startsWith("http")){try{const r=await fetch(s.qpay_edge_url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jobId:j.id,amount:tot,description:`Tsahilgaan ${ref}`})});const qd=await r.json();if(qd.qr_image)qrSrc=`data:image/png;base64,${qd.qr_image}`;else if(qd.qr_text)qrSrc=makeQr(qd.qr_text);if(Array.isArray(qd.urls))qpayUrls=qd.urls;}catch{}}if(!qrSrc){const payload=(s.static_qr_text&&s.static_qr_text.trim())?s.static_qr_text.trim():`BANK:${s.bank_name};ACC:${s.account_number};NAME:${s.account_holder};AMT:${tot};REF:${ref}`;qrSrc=makeQr(payload);}const bankGrid=qpayUrls.length?qpayUrls.slice(0,9).map(u=>`<a class="bank-app-btn" href="${esc(u.link)}"><div class="bank-ico" style="background:#0a192f;">🏦</div><span>${esc(u.name)}</span></a>`).join(""):BANKS.map(b=>`<button class="bank-app-btn" onclick="openFallbackBank('${esc(b.name)}','${esc(s.account_number)}',${tot},'${ref}')"><div class="bank-ico" style="background:${b.color};">${b.short}</div><span>${b.name}</span></button>`).join("");body.innerHTML=`<div class="pay-req">🔒 Төлбөр тооцоог зөвхөн апп доторх QR / Дансаар хийнэ (бэлнээр төлөхгүй).</div><div class="qr-box"><div style="font-size:12px;font-weight:800;color:var(--navy);">Төлөх дүн: <span style="font-size:17px;">${fmt(tot)}</span></div><div style="font-size:11px;color:var(--s6);margin-top:2px;">${qpayUrls.length?"✅ QPay шууд нэхэмжлэх":`${esc(s.bank_name)}: ${esc(s.account_number)}`}</div><div class="qr-frame">${qrSrc?`<img src="${qrSrc}" alt="QR" />`:"QR алга"}</div><div style="font-size:11px;color:var(--s6);">Доорх банкны апп дээр дарж шилжүүлнэ үү 👇</div><div class="bank-grid">${bankGrid}</div><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" style="flex:1;" onclick="copyText('${esc(s.account_number)}')">📋 Данс хуулах</button>${qrSrc?`<a class="btn btn-navy btn-sm" style="flex:1;" href="${qrSrc}" download="qr-${ref}.png">⬇️ QR хадгалах</a>`:""}</div></div><div class="split-box"><div class="split-row"><span>Гүйлгээний утга:</span><b>${ref}</b></div><div class="split-row"><span>Платформ (5%):</span><span>${fmt(j.platform_fee_mnt)}</span></div><div class="split-row"><span>Гүйцэтгэгч (95%):</span><span style="color:#15803d;">${fmt(j.electrician_net_mnt)}</span></div></div><button class="btn btn-green btn-full" onclick="markPaid('${j.id}')">✅ Апп-аар шилжүүлж төллөө</button>`;}
+    function openFallbackBank(n,a,amt,ref){copyText(a);showToast(`🏦 ${n} нээж ${a} данс руу ${fmt(amt)} (Утга: ${ref}) шилжүүлээрэй.`);}
+    async function markPaid(id){await jobAction(id,"pay_bank");closeModal("paymentModal");showToast("✅ Төлбөр бүртгэгдлээ!");}
+
+    function openReviewModal(id){activeReviewJobId=id;document.getElementById("reviewModalTitle").textContent=isProv(appState.profile?.role)?"⭐ Үйлчлүүлэгчид коммент бичих":"⭐ Ажлын үнэлгээ & Коммент";pickStar(5);openModal("reviewModal");}
+    function pickStar(n){selectedStar=n;document.querySelectorAll("#starPicker span").forEach((s,i)=>s.classList.toggle("on",i<n));}
+    async function submitReview(e){e.preventDefault();if(!appState.session)return;const{data,error}=await sb.rpc("submit_review_rpc",{p_user_id:appState.session.id,p_token:appState.session.token,p_job_id:activeReviewJobId,p_rating:selectedStar,p_comment:document.getElementById("reviewText").value.trim()});if(error||data?.error)return showToast("❌ "+(data?.error||error?.message));document.getElementById("reviewText").value="";closeModal("reviewModal");await loadServer();showToast("⭐ Коммент хадгалагдлаа!");}
+
+    function openComplaintModal(jobId,targetId){if(!appState.session){showToast("⚠️ Эхлээд нэвтэрнэ үү.");return switchTab("profile");}compState={jobId:jobId||null,targetId};const tg=appState.relatedUsers[targetId];document.getElementById("compTargetLabel").textContent="Хэний эсрэг: "+(tg?.full_name||"Хэрэглэгч");openModal("complaintModal");}
+    async function submitComplaint(e){e.preventDefault();if(!appState.session)return;const{data,error}=await sb.rpc("submit_complaint_rpc",{p_user_id:appState.session.id,p_token:appState.session.token,p_job_id:compState.jobId,p_target_id:compState.targetId,p_reason:document.getElementById("compReason").value,p_details:document.getElementById("compDetails").value.trim()});if(error||data?.error)return showToast("❌ "+(data?.error||error?.message));document.getElementById("compDetails").value="";closeModal("complaintModal");await loadServer();notifyLive("complaint");showToast("🚨 Гомдол амжилттай бүртгэгдлээ!");}
+    async function resolveComplaint(id){const note=prompt("Шийдвэрлэсэн тайлбар (заавал биш):","Шалгаж шийдвэрлэлээ.")||"";await sb.rpc("resolve_complaint_rpc",{p_user_id:appState.session.id,p_token:appState.session.token,p_complaint_id:id,p_note:note});await loadServer();openAdminModal();showToast("✅ Гомдол шийдвэрлэгдлээ!");}
+
+    function openAdminModal(){
+      const s=appState.platformSettings,jobs=appState.jobs.filter(j=>j.status==="accepted"||j.status==="completed"),fee5=jobs.reduce((a,j)=>a+(j.platform_fee_mnt||0),0),pend=jobs.filter(j=>j.payout_status!=="paid").reduce((a,j)=>a+(j.electrician_net_mnt||0),0),openComps=appState.complaints.filter(c=>c.status==="open").length;
+      document.getElementById("adminModalBody").innerHTML=`
+        <div class="stat-grid"><div class="stat-box"><div class="stat-label">Таны 5% цэвэр орлого</div><div class="stat-val" style="color:#15803d;">${fmt(fee5)}</div></div><div class="stat-box"><div class="stat-label">Олгох цалин (95%)</div><div class="stat-val" style="color:#1d4ed8;">${fmt(pend)}</div></div></div>
+        <div class="section-title" style="margin-bottom:8px;">🚨 Ирсэн гомдлууд (${openComps} шийдээгүй)</div>
+        ${appState.complaints.length?appState.complaints.map(c=>{const rep=appState.relatedUsers[c.reporter_id]||{},tg=appState.relatedUsers[c.target_id]||{};return `<div class="card" style="padding:11px;border-left:4px solid ${c.status==="open"?"#ef4444":"#10b981"};"><div style="display:flex;justify-content:space-between;"><b>${esc(c.reason)}</b><span class="status-badge ${c.status==="resolved"?"st-accepted":"st-rejected"}">${c.status==="resolved"?"✅ Шийдсэн":"🔴 Шинэ"}</span></div><div style="font-size:11.5px;color:#475569;margin:4px 0;">Гомдол гаргасан: <b>${esc(rep.full_name||"-")}</b> (${esc(rep.phone||"-")})<br>Эсрэг тал: <b>${esc(tg.full_name||"-")}</b> (${esc(tg.phone||"-")})</div><p style="font-size:12px;background:var(--s1);padding:7px;border-radius:8px;margin-bottom:6px;">${esc(c.details)}</p>${c.status==="open"?`<button class="btn btn-green btn-sm btn-full" onclick="resolveComplaint('${c.id}')">✅ Шийдвэрлэх</button>`:`<div style="font-size:11.5px;color:#15803d;">Тэмдэглэл: ${esc(c.admin_note)}</div>`}</div>`;}).join(""):`<div class="card empty-state" style="padding:12px;">Одоогоор гомдол ирээгүй байна.</div>`}
+        <form onsubmit="saveBankSettings(event)" class="card"><div class="form-group"><label class="form-label">Таны банк</label><input class="input" id="admBank" value="${esc(s.bank_name)}" required /></div><div class="form-group"><label class="form-label">Таны данс</label><input class="input" id="admAcc" value="${esc(s.account_number)}" required /></div><div class="form-group"><label class="form-label">Эзэмшигч</label><input class="input" id="admHolder" value="${esc(s.account_holder)}" required /></div><div class="form-group"><label class="form-label">Жинхэнэ Хаан/QPay QR текст (Заавал биш)</label><input class="input" id="admStaticQr" value="${esc(s.static_qr_text||"")}" /></div><div class="form-group"><label class="form-label">QPay Edge URL (Гэрээний дараа)</label><input class="input" id="admQpayUrl" value="${esc(s.qpay_edge_url||"")}" /></div><button type="submit" class="btn btn-navy btn-sm btn-full">💾 Хадгалах</button></form>
+        <div class="section-title" style="margin-bottom:8px;">💸 95% цалин олгох</div>
+        ${jobs.map(j=>{const el=appState.relatedUsers[j.electrician_id]||{},hasB=el.bank_account&&el.bank_account.length>4;return `<div class="card" style="padding:11px;"><div style="display:flex;justify-content:space-between;"><b>${el.role==="brigade"?"🏗️ ":"⚡ "}${esc(el.full_name||"Гүйцэтгэгч")}</b><span class="status-badge ${j.payout_status==="paid"?"st-accepted":"st-pending"}">${j.payout_status==="paid"?"✅ Цалин орсон":"⏳ Хүлээгдэж буй"}</span></div><div style="font-size:12px;color:#475569;margin:4px 0;">${esc(j.category)} • Нийт: ${fmt(j.agreed_price_mnt||j.proposed_price_mnt)} (5%: <b>${fmt(j.platform_fee_mnt)}</b>)</div><div class="split-box"><div class="split-row"><span>🏦 Данс:</span><b>${hasB?`${esc(el.bank_name)} • ${esc(el.bank_account)}`:"⚠️ Данс оруулаагүй"}</b></div>${hasB?`<div class="split-row"><span>👤 Эзэмшигч:</span><span>${esc(el.bank_holder||el.full_name)}</span></div>`:""}<div class="split-row"><span>💸 Шилжүүлэх (95%):</span><b style="color:#15803d;">${fmt(j.electrician_net_mnt)}</b></div></div><div style="display:flex;gap:6px;">${hasB?`<button class="btn btn-outline btn-sm" onclick="copyText('${esc(el.bank_account)}')">📋 Данс</button>`:""}${j.payout_status!=="paid"?`<button class="btn btn-green btn-sm" style="flex:1;" onclick="jobAction('${j.id}','admin_payout')">💸 95% Цалин шилжүүлсэн</button>`:""}</div></div>`;}).join("")||`<div class="empty-state">Захиалга алга.</div>`}`;
+      openModal("adminModal");
+    }
+    async function saveBankSettings(e){e.preventDefault();if(!appState.session)return;await sb.rpc("admin_update_settings_rpc",{p_user_id:appState.session.id,p_token:appState.session.token,p_bank:document.getElementById("admBank").value.trim(),p_acc:document.getElementById("admAcc").value.trim(),p_holder:document.getElementById("admHolder").value.trim(),p_qr:document.getElementById("admStaticQr").value.trim(),p_qpay:document.getElementById("admQpayUrl").value.trim()});await loadServer();openAdminModal();showToast("✅ Хадгалагдлаа");}
+
+    initApp();
+  </script>
+</body>
+</html>

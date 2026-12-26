@@ -1,0 +1,6 @@
+{
+  "name": "Цахилгаан Залуус",
+  "description": "Ойролцоох цахилгаанчин болон бригад дуудах, газрын зураг дээр бодит цагт холбогдох, утсанд шууд суух апп.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

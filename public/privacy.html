@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="mn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Нууцлалын бодлого — Цахилгаан Залуус</title>
+    <meta name="description" content="Цахилгаан Залуус апп-ын нууцлалын бодлого болон өгөгдөл хамгаалалтын мэдээлэл." />
+    <meta name="theme-color" content="#0a192f" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64x64.png" />
+    <style>
+      :root {
+        --navy: #0a192f;
+        --navy-light: #112240;
+        --yellow: #ffd600;
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #e2e8f0;
+        --text: #1e293b;
+        --muted: #475569;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        padding-bottom: 48px;
+      }
+      header {
+        background: var(--navy);
+        color: #fff;
+        border-bottom: 3px solid var(--yellow);
+        padding: 18px 16px;
+      }
+      .header-inner {
+        max-width: 720px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .logo {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        border: 1.5px solid rgba(255, 214, 0, 0.7);
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+      header h1 { font-size: 18px; font-weight: 800; }
+      header p { font-size: 12px; color: var(--yellow); font-weight: 600; }
+      main {
+        max-width: 720px;
+        margin: 20px auto 0;
+        padding: 0 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+        margin-bottom: 14px;
+        box-shadow: 0 2px 10px rgba(10, 25, 47, 0.05);
+      }
+      h2 {
+        font-size: 15.5px;
+        color: var(--navy);
+        margin-bottom: 8px;
+      }
+      p, li {
+        font-size: 13.5px;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      ul { padding-left: 20px; }
+      .badge {
+        display: inline-block;
+        background: #fff9db;
+        border: 1px solid #fde047;
+        color: #854d0e;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+        margin-bottom: 10px;
+      }
+      .back-btn {
+        display: inline-block;
+        margin-top: 8px;
+        background: var(--navy);
+        color: var(--yellow);
+        text-decoration: none;
+        padding: 10px 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 800;
+      }
+      a { color: #0f3d7a; }
+      .en-note {
+        font-size: 12.5px;
+        background: #f1f5f9;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <img class="logo" src="/pwa-192x192.png" alt="Цахилгаан Залуус" />
+        <div>
+          <h1>Цахилгаан Залуус — Нууцлалын бодлого</h1>
+          <p>Privacy Policy • Хүчинтэй огноо: 2026-12-23</p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="card">
+        <span class="badge">Монгол улс • Google Play Store</span>
+        <h2>1. Ерөнхий мэдээлэл</h2>
+        <p>
+          «Цахилгаан Залуус» (<strong>https://direct-image-installer.ai.studio</strong>)
+          нь үйлчлүүлэгч, цахилгаанчин болон бригадыг газрын зураг болон шууд
+          дуудлагаар холбох платформ юм. Бид хэрэглэгчийн хувийн мэдээллийг
+          хамгаалж, зөвхөн үйлчилгээг хэвийн явуулах зорилгоор ашиглана.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>2. Бид ямар мэдээлэл цуглуулдаг вэ?</h2>
+        <ul>
+          <li><strong>Бүртгэлийн мэдээлэл:</strong> Овог нэр, утасны дугаар, нууц үг (серверт хамгаалагдсан хэлбэрээр), дүүрэг/хаяг, сонгосон үүрэг (үйлчлүүлэгч, цахилгаанчин, бригад).</li>
+          <li><strong>Байршлын мэдээлэл (GPS):</strong> Ойролцоох цахилгаанчин, бригад эсвэл дуудлага өгсөн цэгийг газрын зураг дээр харуулах, зай тооцоолох зорилгоор ашиглана.</li>
+          <li><strong>Захиалга, чат, үнэлгээ:</strong> Үйлчилгээний тайлбар, үнийн санал, хоорондын чат мессеж, үнэлгээ/коммент болон гомдлын бүртгэл.</li>
+          <li><strong>Профайл зураг (заавал биш):</strong> Хэрэглэгчийн өөрийн сонгож байршуулсан профайл зураг.</li>
+          <li><strong>Төлбөр ба дансны мэдээлэл:</strong> Гүйцэтгэгчид 95% цалин шилжүүлэх зорилгоор оруулсан банкны нэр, дансны дугаар, эзэмшигчийн нэр. (Бид банкны карт болон нууц үгийн мэдээлэл хадгалдаггүй.)</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>3. Мэдээллийг хэрхэн ашиглах вэ?</h2>
+        <ul>
+          <li>Хэрэглэгчийг ойролцоох цахилгаанчин/бригадтай холбох.</li>
+          <li>Үнийн санал солилцох, ажил гүйцэтгэл болон төлбөрийн баталгаажуулалт хийх.</li>
+          <li>Үйлчилгээний чанарыг сайжруулах, гомдол маргааныг шийдвэрлэх.</li>
+          <li>Залилан, зүй бус ашиглалтаас урьдчилан сэргийлэх.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>4. Мэдээлэл хуваалцах ба гуравдагч үйлчилгээ</h2>
+        <p>
+          Бид хэрэглэгчийн хувийн мэдээллийг хэзээ ч гуравдагч этгээдэд <strong>худалдахгүй</strong>.
+          Зөвхөн доорх үйлчилгээг үзүүлэх хүрээнд ашиглана:
+        </p>
+        <ul>
+          <li><strong>Захиалгын оролцогчид:</strong> Захиалга үүсэхэд үйлчлүүлэгч болон сонгогдсон цахилгаанчин/бригад хоорондоо нэр, утасны дугаар, байршлаа харна.</li>
+          <li><strong>Supabase:</strong> Бүртгэл, захиалга, чат, өгөгдлийн санг аюулгүй хадгалах үүлэн сервер.</li>
+          <li><strong>Газрын зураг (OpenStreetMap / Google Maps):</strong> Газрын зураг, чиглэл харуулах.</li>
+          <li><strong>Төлбөрийн апп (QPay / банкны апп):</strong> Хэрэглэгч өөрөө банкны аппаар шилжүүлэг хийхэд ашиглана.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>5. Төхөөрөмж дээр хадгалагдах өгөгдөл</h2>
+        <p>
+          Нэвтрэлтийн түр сесс болон «Нэмэлт» хэсгийн ажлын зар, багийн ноорог,
+          хувийн орлого/зарлагын бүртгэл, материалын сагс нь таны төхөөрөмжийн
+          <strong>localStorage</strong> санд хадгалагдана.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>6. Бүртгэл болон өгөгдөл устгуулах хүсэлт</h2>
+        <p>
+          Та өөрийн бүртгэл болон холбогдох хувийн мэдээллийг устгуулахыг хүсвэл
+          бүртгэлтэй <strong>утасны дугаараа</strong> дурдаад доорх имэйл хаягаар
+          хүсэлт илгээнэ үү. Бид ажлын 7 хоногийн дотор шалгаж устгана.
+        </p>
+        <p>
+          <strong>Холбоо барих имэйл:</strong>
+          <a href="mailto:erka46846@gmail.com">erka46846@gmail.com</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>7. Хүүхдийн нууцлал ба өөрчлөлт</h2>
+        <p>
+          Энэхүү үйлчилгээ нь 13-аас доош насны хүүхдэд зориулагдаагүй. Нууцлалын
+          бодлогод өөрчлөлт орсон тохиолдолд энэ хуудсан дээр шинэчлэн нийтэлнэ.
+        </p>
+        <div class="en-note">
+          <strong>English Summary (Google Play Review):</strong> Tsahilgaan Zaluus
+          connects customers with nearby electricians and brigades in Mongolia. We
+          collect name, phone number, district/address, optional avatar photo,
+          approximate/precise GPS location (for nearby matching), job chats/reviews,
+          and provider payout bank details. Data is stored securely on Supabase and
+          is never sold. To request account and data deletion, email
+          <a href="mailto:erka46846@gmail.com">erka46846@gmail.com</a> with your
+          registered phone number.
+        </div>
+        <a class="back-btn" href="/">← Апп руу буцах</a>
+      </div>
+    </main>
+  </body>
+</html>
